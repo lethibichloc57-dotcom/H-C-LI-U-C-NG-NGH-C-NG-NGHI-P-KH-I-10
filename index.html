@@ -1,0 +1,2466 @@
+<!DOCTYPE html>
+<html lang="vi"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bài giảng điện tử tự học SCORM 1.2 – Bài 9: Hình chiếu vuông góc (Công nghệ 10)</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Three.js r128 cho Mô phỏng 3D Phương pháp chiếu góc thứ nhất -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&amp;family=JetBrains+Mono:wght@500;700&amp;display=swap" rel="stylesheet">
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            navy: {
+              950: '#091526',
+              900: '#0F243E',
+              800: '#1E3A5F',
+              700: '#2A4E7C',
+              100: '#E6EEF8',
+              50: '#F2F6FB',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      font-family: 'Inter', system-ui, sans-serif;
+      background-color: #0B1324;
+      color: #0F172A;
+    }
+
+    /* Nền bản vẽ kĩ thuật nhẹ cho khung bài học */
+    .blueprint-stage {
+      background-color: #F8FAFC;
+      background-image:
+        linear-gradient(to right, rgba(30, 58, 95, 0.045) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(30, 58, 95, 0.045) 1px, transparent 1px),
+        linear-gradient(to right, rgba(30, 58, 95, 0.08) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(30, 58, 95, 0.08) 1px, transparent 1px);
+      background-size: 20px 20px, 20px 20px, 100px 100px, 100px 100px;
+    }
+
+    /* Thanh cuộn tinh tế */
+    .thin-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+    .thin-scroll::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.35); border-radius: 99px; }
+
+    /* Đường nét vẽ kĩ thuật trên SVG */
+    .svg-thick { stroke: #0F172A; stroke-width: 2.5; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+    .svg-thin { stroke: #334155; stroke-width: 1.15; fill: none; }
+    .svg-hidden { stroke: #1E293B; stroke-width: 1.5; stroke-dasharray: 6 4; fill: none; }
+    .svg-center { stroke: #0284C7; stroke-width: 1.15; stroke-dasharray: 12 3 2 3; fill: none; }
+    .svg-proj-blue { stroke: #2563EB; stroke-width: 1.9; stroke-dasharray: 5 3; fill: none; }
+    .svg-proj-green { stroke: #16A34A; stroke-width: 1.9; stroke-dasharray: 5 3; fill: none; }
+    .svg-proj-red { stroke: #DC2626; stroke-width: 1.9; stroke-dasharray: 5 3; fill: none; }
+    .svg-dim { stroke: #475569; stroke-width: 1; fill: none; }
+    .svg-dim-txt { font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 700; fill: #0F172A; }
+
+    /* Hiệu ứng vòng tròn đỏ nhấp nháy ở Hình 9.1 */
+    @keyframes pulseErr {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.16); opacity: 0.6; }
+    }
+    .pulse-err {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: pulseErr 1.1s infinite ease-in-out;
+    }
+
+    /* Sóng âm giọng giảng giáo viên */
+    @keyframes eqBar {
+      0%, 100% { height: 6px; }
+      50% { height: 18px; }
+    }
+    .eq-bar {
+      width: 3px;
+      border-radius: 99px;
+      background: #F59E0B;
+      height: 6px;
+    }
+    .speaking .eq-bar:nth-child(1) { animation: eqBar 0.55s infinite ease-in-out; }
+    .speaking .eq-bar:nth-child(2) { animation: eqBar 0.42s infinite ease-in-out 0.12s; }
+    .speaking .eq-bar:nth-child(3) { animation: eqBar 0.62s infinite ease-in-out 0.22s; }
+    .speaking .eq-bar:nth-child(4) { animation: eqBar 0.48s infinite ease-in-out 0.08s; }
+
+    /* Khung Mô phỏng 3D nhúng trực tiếp trong Phân cảnh 2 */
+    #ppcg1Viewport3D {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: grab;
+      touch-action: none;
+    }
+    #ppcg1Viewport3D:active {
+      cursor: grabbing;
+    }
+    .sim3d-expanded {
+      position: fixed !important;
+      inset: 12px !important;
+      z-index: 70 !important;
+      height: calc(100vh - 24px) !important;
+      max-width: none !important;
+      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.55) !important;
+    }
+    .sim3d-expanded .sim3d-canvas-wrap {
+      height: calc(100% - 134px) !important;
+    }
+
+    /* Ẩn nút xuất gói SCORM khi học sinh mở bên trong LMS K12Online */
+    body[data-lms-mode="true"] .teacher-export-only {
+      display: none !important;
+    }
+
+    @media print {
+      header, aside, footer, .no-print { display: none !important; }
+      body { background: #FFFFFF !important; }
+    }
+  </style>
+<style>*, ::before, ::after{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }::backdrop{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }/* ! tailwindcss v3.4.17 | MIT License | https://tailwindcss.com */*,::after,::before{box-sizing:border-box;border-width:0;border-style:solid;border-color:#e5e7eb}::after,::before{--tw-content:''}:host,html{line-height:1.5;-webkit-text-size-adjust:100%;-moz-tab-size:4;tab-size:4;font-family:Inter, system-ui, sans-serif;font-feature-settings:normal;font-variation-settings:normal;-webkit-tap-highlight-color:transparent}body{margin:0;line-height:inherit}hr{height:0;color:inherit;border-top-width:1px}abbr:where([title]){-webkit-text-decoration:underline dotted;text-decoration:underline dotted}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit;text-decoration:inherit}b,strong{font-weight:bolder}code,kbd,pre,samp{font-family:JetBrains Mono, monospace;font-feature-settings:normal;font-variation-settings:normal;font-size:1em}small{font-size:80%}sub,sup{font-size:75%;line-height:0;position:relative;vertical-align:baseline}sub{bottom:-.25em}sup{top:-.5em}table{text-indent:0;border-color:inherit;border-collapse:collapse}button,input,optgroup,select,textarea{font-family:inherit;font-feature-settings:inherit;font-variation-settings:inherit;font-size:100%;font-weight:inherit;line-height:inherit;letter-spacing:inherit;color:inherit;margin:0;padding:0}button,select{text-transform:none}button,input:where([type=button]),input:where([type=reset]),input:where([type=submit]){-webkit-appearance:button;background-color:transparent;background-image:none}:-moz-focusring{outline:auto}:-moz-ui-invalid{box-shadow:none}progress{vertical-align:baseline}::-webkit-inner-spin-button,::-webkit-outer-spin-button{height:auto}[type=search]{-webkit-appearance:textfield;outline-offset:-2px}::-webkit-search-decoration{-webkit-appearance:none}::-webkit-file-upload-button{-webkit-appearance:button;font:inherit}summary{display:list-item}blockquote,dd,dl,figure,h1,h2,h3,h4,h5,h6,hr,p,pre{margin:0}fieldset{margin:0;padding:0}legend{padding:0}menu,ol,ul{list-style:none;margin:0;padding:0}dialog{padding:0}textarea{resize:vertical}input::placeholder,textarea::placeholder{opacity:1;color:#9ca3af}[role=button],button{cursor:pointer}:disabled{cursor:default}audio,canvas,embed,iframe,img,object,svg,video{display:block;vertical-align:middle}img,video{max-width:100%;height:auto}[hidden]:where(:not([hidden=until-found])){display:none}.fixed{position:fixed}.absolute{position:absolute}.relative{position:relative}.inset-0{inset:0px}.inset-y-0{top:0px;bottom:0px}.bottom-24{bottom:6rem}.left-0{left:0px}.right-5{right:1.25rem}.z-30{z-index:30}.z-40{z-index:40}.z-50{z-index:50}.mx-auto{margin-left:auto;margin-right:auto}.mb-0\.5{margin-bottom:0.125rem}.mt-1{margin-top:0.25rem}.flex{display:flex}.hidden{display:none}.h-screen{height:100vh}.h-1{height:0.25rem}.h-2{height:0.5rem}.h-5{height:1.25rem}.h-9{height:2.25rem}.h-full{height:100%}.max-h-\[85vh\]{max-height:85vh}.max-h-\[88vh\]{max-height:88vh}.min-h-0{min-height:0px}.w-screen{width:100vw}.w-2{width:0.5rem}.w-72{width:18rem}.w-9{width:2.25rem}.w-full{width:100%}.min-w-0{min-width:0px}.max-w-2xl{max-width:42rem}.max-w-7xl{max-width:80rem}.max-w-\[190px\]{max-width:190px}.max-w-sm{max-width:24rem}.max-w-xl{max-width:36rem}.flex-1{flex:1 1 0%}.shrink-0{flex-shrink:0}.cursor-pointer{cursor:pointer}.flex-col{flex-direction:column}.flex-wrap{flex-wrap:wrap}.items-start{align-items:flex-start}.items-end{align-items:flex-end}.items-center{align-items:center}.justify-end{justify-content:flex-end}.justify-center{justify-content:center}.justify-between{justify-content:space-between}.gap-0\.5{gap:0.125rem}.gap-1{gap:0.25rem}.gap-1\.5{gap:0.375rem}.gap-2{gap:0.5rem}.gap-2\.5{gap:0.625rem}.gap-3{gap:0.75rem}.space-y-1 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.25rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.25rem * var(--tw-space-y-reverse))}.space-y-1\.5 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.375rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.375rem * var(--tw-space-y-reverse))}.space-y-2 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.5rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.5rem * var(--tw-space-y-reverse))}.space-y-4 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1rem * var(--tw-space-y-reverse))}.overflow-hidden{overflow:hidden}.overflow-y-auto{overflow-y:auto}.truncate{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rounded-3xl{border-radius:1.5rem}.rounded-full{border-radius:9999px}.rounded-lg{border-radius:0.5rem}.rounded-xl{border-radius:0.75rem}.border{border-width:1px}.border-2{border-width:2px}.border-b{border-bottom-width:1px}.border-r{border-right-width:1px}.border-t{border-top-width:1px}.border-amber-400\/70{border-color:rgb(251 191 36 / 0.7)}.border-navy-800{--tw-border-opacity:1;border-color:rgb(30 58 95 / var(--tw-border-opacity, 1))}.border-slate-200{--tw-border-opacity:1;border-color:rgb(226 232 240 / var(--tw-border-opacity, 1))}.border-slate-700{--tw-border-opacity:1;border-color:rgb(51 65 85 / var(--tw-border-opacity, 1))}.border-slate-700\/80{border-color:rgb(51 65 85 / 0.8)}.border-slate-800{--tw-border-opacity:1;border-color:rgb(30 41 59 / var(--tw-border-opacity, 1))}.bg-amber-400{--tw-bg-opacity:1;background-color:rgb(251 191 36 / var(--tw-bg-opacity, 1))}.bg-amber-500{--tw-bg-opacity:1;background-color:rgb(245 158 11 / var(--tw-bg-opacity, 1))}.bg-blue-600{--tw-bg-opacity:1;background-color:rgb(37 99 235 / var(--tw-bg-opacity, 1))}.bg-emerald-600{--tw-bg-opacity:1;background-color:rgb(5 150 105 / var(--tw-bg-opacity, 1))}.bg-indigo-600{--tw-bg-opacity:1;background-color:rgb(79 70 229 / var(--tw-bg-opacity, 1))}.bg-navy-50{--tw-bg-opacity:1;background-color:rgb(242 246 251 / var(--tw-bg-opacity, 1))}.bg-navy-800{--tw-bg-opacity:1;background-color:rgb(30 58 95 / var(--tw-bg-opacity, 1))}.bg-navy-900{--tw-bg-opacity:1;background-color:rgb(15 36 62 / var(--tw-bg-opacity, 1))}.bg-navy-900\/95{background-color:rgb(15 36 62 / 0.95)}.bg-navy-950{--tw-bg-opacity:1;background-color:rgb(9 21 38 / var(--tw-bg-opacity, 1))}.bg-navy-950\/70{background-color:rgb(9 21 38 / 0.7)}.bg-slate-200{--tw-bg-opacity:1;background-color:rgb(226 232 240 / var(--tw-bg-opacity, 1))}.bg-slate-50{--tw-bg-opacity:1;background-color:rgb(248 250 252 / var(--tw-bg-opacity, 1))}.bg-slate-800{--tw-bg-opacity:1;background-color:rgb(30 41 59 / var(--tw-bg-opacity, 1))}.bg-slate-800\/90{background-color:rgb(30 41 59 / 0.9)}.bg-slate-900{--tw-bg-opacity:1;background-color:rgb(15 23 42 / var(--tw-bg-opacity, 1))}.bg-slate-950\/75{background-color:rgb(2 6 23 / 0.75)}.bg-transparent{background-color:transparent}.bg-white{--tw-bg-opacity:1;background-color:rgb(255 255 255 / var(--tw-bg-opacity, 1))}.bg-white\/95{background-color:rgb(255 255 255 / 0.95)}.bg-gradient-to-br{background-image:linear-gradient(to bottom right, var(--tw-gradient-stops))}.bg-gradient-to-r{background-image:linear-gradient(to right, var(--tw-gradient-stops))}.from-amber-400{--tw-gradient-from:#fbbf24 var(--tw-gradient-from-position);--tw-gradient-to:rgb(251 191 36 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to)}.via-emerald-400{--tw-gradient-to:rgb(52 211 153 / 0)  var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), #34d399 var(--tw-gradient-via-position), var(--tw-gradient-to)}.to-orange-600{--tw-gradient-to:#ea580c var(--tw-gradient-to-position)}.to-sky-400{--tw-gradient-to:#38bdf8 var(--tw-gradient-to-position)}.p-2\.5{padding:0.625rem}.p-3{padding:0.75rem}.p-3\.5{padding:0.875rem}.p-4{padding:1rem}.p-5{padding:1.25rem}.px-2{padding-left:0.5rem;padding-right:0.5rem}.px-2\.5{padding-left:0.625rem;padding-right:0.625rem}.px-3{padding-left:0.75rem;padding-right:0.75rem}.px-3\.5{padding-left:0.875rem;padding-right:0.875rem}.px-4{padding-left:1rem;padding-right:1rem}.px-5{padding-left:1.25rem;padding-right:1.25rem}.py-1{padding-top:0.25rem;padding-bottom:0.25rem}.py-1\.5{padding-top:0.375rem;padding-bottom:0.375rem}.py-2{padding-top:0.5rem;padding-bottom:0.5rem}.py-2\.5{padding-top:0.625rem;padding-bottom:0.625rem}.py-3{padding-top:0.75rem;padding-bottom:0.75rem}.py-3\.5{padding-top:0.875rem;padding-bottom:0.875rem}.pt-0\.5{padding-top:0.125rem}.font-mono{font-family:JetBrains Mono, monospace}.text-\[10px\]{font-size:10px}.text-\[11px\]{font-size:11px}.text-base{font-size:1rem;line-height:1.5rem}.text-sm{font-size:0.875rem;line-height:1.25rem}.text-xl{font-size:1.25rem;line-height:1.75rem}.text-xs{font-size:0.75rem;line-height:1rem}.font-black{font-weight:900}.font-bold{font-weight:700}.font-extrabold{font-weight:800}.font-medium{font-weight:500}.font-semibold{font-weight:600}.uppercase{text-transform:uppercase}.leading-relaxed{line-height:1.625}.tracking-wide{letter-spacing:0.025em}.tracking-wider{letter-spacing:0.05em}.text-amber-300{--tw-text-opacity:1;color:rgb(252 211 77 / var(--tw-text-opacity, 1))}.text-amber-400{--tw-text-opacity:1;color:rgb(251 191 36 / var(--tw-text-opacity, 1))}.text-amber-600{--tw-text-opacity:1;color:rgb(217 119 6 / var(--tw-text-opacity, 1))}.text-emerald-400{--tw-text-opacity:1;color:rgb(52 211 153 / var(--tw-text-opacity, 1))}.text-navy-800{--tw-text-opacity:1;color:rgb(30 58 95 / var(--tw-text-opacity, 1))}.text-navy-900{--tw-text-opacity:1;color:rgb(15 36 62 / var(--tw-text-opacity, 1))}.text-navy-950{--tw-text-opacity:1;color:rgb(9 21 38 / var(--tw-text-opacity, 1))}.text-sky-300{--tw-text-opacity:1;color:rgb(125 211 252 / var(--tw-text-opacity, 1))}.text-sky-400{--tw-text-opacity:1;color:rgb(56 189 248 / var(--tw-text-opacity, 1))}.text-slate-100{--tw-text-opacity:1;color:rgb(241 245 249 / var(--tw-text-opacity, 1))}.text-slate-200{--tw-text-opacity:1;color:rgb(226 232 240 / var(--tw-text-opacity, 1))}.text-slate-300{--tw-text-opacity:1;color:rgb(203 213 225 / var(--tw-text-opacity, 1))}.text-slate-400{--tw-text-opacity:1;color:rgb(148 163 184 / var(--tw-text-opacity, 1))}.text-slate-500{--tw-text-opacity:1;color:rgb(100 116 139 / var(--tw-text-opacity, 1))}.text-slate-600{--tw-text-opacity:1;color:rgb(71 85 105 / var(--tw-text-opacity, 1))}.text-slate-800{--tw-text-opacity:1;color:rgb(30 41 59 / var(--tw-text-opacity, 1))}.text-white{--tw-text-opacity:1;color:rgb(255 255 255 / var(--tw-text-opacity, 1))}.accent-emerald-400{accent-color:#34d399}.shadow{--tw-shadow:0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 1px 3px 0 var(--tw-shadow-color), 0 1px 2px -1px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-2xl{--tw-shadow:0 25px 50px -12px rgb(0 0 0 / 0.25);--tw-shadow-colored:0 25px 50px -12px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-lg{--tw-shadow:0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 10px 15px -3px var(--tw-shadow-color), 0 4px 6px -4px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-sm{--tw-shadow:0 1px 2px 0 rgb(0 0 0 / 0.05);--tw-shadow-colored:0 1px 2px 0 var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.backdrop-blur-sm{--tw-backdrop-blur:blur(4px);-webkit-backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia)}.transition{transition-property:color, background-color, border-color, fill, stroke, opacity, box-shadow, transform, filter, -webkit-text-decoration-color, -webkit-backdrop-filter;transition-property:color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, filter, backdrop-filter;transition-property:color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, filter, backdrop-filter, -webkit-text-decoration-color, -webkit-backdrop-filter;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.transition-all{transition-property:all;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.duration-300{transition-duration:300ms}.hover\:bg-amber-400:hover{--tw-bg-opacity:1;background-color:rgb(251 191 36 / var(--tw-bg-opacity, 1))}.hover\:bg-blue-700:hover{--tw-bg-opacity:1;background-color:rgb(29 78 216 / var(--tw-bg-opacity, 1))}.hover\:bg-emerald-500:hover{--tw-bg-opacity:1;background-color:rgb(16 185 129 / var(--tw-bg-opacity, 1))}.hover\:bg-indigo-500:hover{--tw-bg-opacity:1;background-color:rgb(99 102 241 / var(--tw-bg-opacity, 1))}.hover\:bg-navy-700:hover{--tw-bg-opacity:1;background-color:rgb(42 78 124 / var(--tw-bg-opacity, 1))}.hover\:bg-slate-300:hover{--tw-bg-opacity:1;background-color:rgb(203 213 225 / var(--tw-bg-opacity, 1))}.hover\:bg-slate-700:hover{--tw-bg-opacity:1;background-color:rgb(51 65 85 / var(--tw-bg-opacity, 1))}.hover\:text-white:hover{--tw-text-opacity:1;color:rgb(255 255 255 / var(--tw-text-opacity, 1))}.focus\:outline-none:focus{outline:2px solid transparent;outline-offset:2px}.disabled\:opacity-40:disabled{opacity:0.4}@media (min-width: 640px){.sm\:inline-flex{display:inline-flex}.sm\:gap-2{gap:0.5rem}.sm\:p-6{padding:1.5rem}.sm\:px-5{padding-left:1.25rem;padding-right:1.25rem}.sm\:px-6{padding-left:1.5rem;padding-right:1.5rem}.sm\:text-sm{font-size:0.875rem;line-height:1.25rem}.sm\:text-xl{font-size:1.25rem;line-height:1.75rem}}@media (min-width: 768px){.md\:flex{display:flex}}@media (min-width: 1024px){.lg\:static{position:static}.lg\:flex{display:flex}.lg\:hidden{display:none}.lg\:shadow-none{--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}}@media (min-width: 1280px){.xl\:inline{display:inline}.xl\:w-80{width:20rem}}</style></head>
+<body data-lms-mode="true" class="h-screen w-screen flex flex-col overflow-hidden">
+
+  <!-- =======================================================================
+       1. THANH TIÊU ĐỀ E-LEARNING & TRẠNG THÁI SCORM 1.2 K12ONLINE
+       ======================================================================= -->
+  <header class="bg-navy-950 text-white px-3 sm:px-5 py-2.5 flex items-center justify-between gap-2 border-b border-slate-800 shrink-0 z-40 shadow-lg">
+    <div class="flex items-center gap-2.5 min-w-0">
+      <button onclick="toggleSidebar()" title="Mở/Đóng mục lục bài học" class="lg:hidden w-9 h-9 rounded-xl bg-navy-800 hover:bg-navy-700 border border-slate-700 flex items-center justify-center font-bold text-base shrink-0">
+        ☰
+      </button>
+      <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-400 to-orange-600 text-navy-950 font-black text-xs flex items-center justify-center shadow shrink-0">
+        CN10
+      </div>
+      <div class="min-w-0">
+        <div class="text-xs sm:text-sm font-extrabold tracking-wide truncate">
+          BÀI 9: HÌNH CHIẾU VUÔNG GÓC • TỰ HỌC LỚP HỌC ĐẢO NGƯỢC
+        </div>
+        <div class="text-[11px] text-slate-400 truncate">
+          GV: Lê Thị Bích Lộc • THPT Số 2 Quang Trung • Tích hợp Mô phỏng 3D &amp; Chuẩn SCORM 1.2
+        </div>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2 shrink-0 flex-wrap justify-end">
+      <!-- Huy hiệu trạng thái kết nối LMS -->
+      <div id="scormStatusBadge" class="hidden md:flex items-center gap-1.5 bg-slate-800/90 border border-slate-700 px-2.5 py-1 rounded-xl text-[11px] font-bold text-slate-300">
+        <span id="scormDot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+        <span id="scormLabel">Chế độ xem trước (SCORM sẵn sàng)</span>
+      </div>
+
+      <!-- Điểm số & Tiến độ -->
+      <div class="flex items-center gap-2 bg-navy-900 border border-slate-700 px-3 py-1 rounded-xl text-xs font-bold">
+        <span class="text-slate-400">Điểm:</span>
+        <span id="scoreBadge" class="font-mono text-emerald-400 font-black">0 / 100</span>
+        <span class="text-slate-600">|</span>
+        <span id="progressBadge" class="font-mono text-amber-400 font-black">10%</span>
+      </div>
+
+      <!-- Nút Nạp âm thanh giọng thật của GV -->
+      <button onclick="openAudioConfigModal()" title="Gắn tệp MP3/WAV giọng giảng thật của giáo viên" class="hidden sm:inline-flex items-center gap-1 bg-indigo-600 hover:bg-indigo-500 text-white px-2.5 py-1.5 rounded-xl text-xs font-bold shadow transition">
+        🎤 <span class="hidden xl:inline">Giọng thật MP3</span>
+      </button>
+
+      <!-- Nút Đóng gói xuất thẳng file ZIP chuẩn SCORM 1.2 cho K12Online -->
+      <button onclick="exportScormZip()" title="Đóng gói bài giảng + imsmanifest.xml thành file .zip tải lên K12Online" class="teacher-export-only bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-1.5 rounded-xl text-xs font-extrabold shadow flex items-center gap-1.5 transition">
+        📦 <span>Xuất gói SCORM (.zip) K12Online</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Thanh tiến độ mỏng -->
+  <div class="w-full h-1 bg-slate-800 shrink-0">
+    <div id="topProgressBar" class="h-full bg-gradient-to-r from-amber-400 via-emerald-400 to-sky-400 transition-all duration-300" style="width: 10%;"></div>
+  </div>
+
+  <!-- =======================================================================
+       2. KHUNG CHÍNH: SIDEBAR MỤC LỤC 10 PHÂN CẢNH + SÂN KHẤU HỌC TẬP
+       ======================================================================= -->
+  <div class="flex-1 flex min-h-0 overflow-hidden relative">
+
+    <!-- Sidebar Mục lục (2 Video – 10 Phân cảnh) -->
+    <aside id="sidebarDrawer" class="hidden lg:flex flex-col w-72 xl:w-80 bg-navy-900 text-white border-r border-slate-800 shrink-0 z-30 absolute lg:static inset-y-0 left-0 shadow-2xl lg:shadow-none">
+      <div class="p-3.5 border-b border-slate-800 flex items-center justify-between">
+        <div>
+          <div class="text-xs font-black uppercase tracking-wider text-amber-400">Lộ trình tự học ở nhà</div>
+          <div class="text-[11px] text-slate-400">2 Video tương tác • 6 Câu hỏi • 2 Phiếu học tập</div>
+        </div>
+        <button onclick="toggleSidebar(false)" class="lg:hidden text-slate-400 hover:text-white text-xl font-bold">×</button>
+      </div>
+
+      <div id="sidebarMenu" class="flex-1 overflow-y-auto thin-scroll p-2.5 space-y-1">
+        <!-- Render động bằng JavaScript -->
+      </div>
+
+      <!-- Khung tóm tắt tiến độ hoàn thành ở đáy Sidebar -->
+      <div class="p-3 border-t border-slate-800 bg-navy-950/70 text-[11px] space-y-1.5">
+        <div class="flex justify-between font-bold text-slate-300">
+          <span>Phân cảnh đã học:</span>
+          <span id="visitedCountTxt" class="font-mono text-sky-400">1 / 10</span>
+        </div>
+        <div class="flex justify-between font-bold text-slate-300">
+          <span>Câu hỏi đạt điểm:</span>
+          <span id="quizCountTxt" class="font-mono text-emerald-400">0 / 6</span>
+        </div>
+        <button onclick="openWorksheetPrintModal()" class="mt-1 w-full py-1.5 rounded-xl bg-navy-800 hover:bg-navy-700 border border-slate-700 text-amber-300 font-bold transition">
+          🖨 Xem / In Phiếu tự học đã điền
+        </button>
+      </div>
+    </aside>
+
+    <!-- Vùng Nội dung Học tập Chính -->
+    <main class="flex-1 flex flex-col min-w-0 min-h-0 blueprint-stage overflow-hidden">
+      <!-- Đầu phân cảnh -->
+      <div class="bg-white/95 border-b border-slate-200 px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-2 shrink-0 shadow-sm">
+        <div class="min-w-0">
+          <div id="sceneModuleTag" class="text-[11px] font-extrabold uppercase tracking-wider text-amber-600">VIDEO 1 • TRƯỚC TIẾT 1</div>
+          <h1 id="sceneTitle" class="text-base sm:text-xl font-black text-navy-900 truncate">1. Khởi động: Tình huống khối chữ L (Hình 9.1)</h1>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <span id="sceneDurationBadge" class="font-mono text-xs font-bold bg-navy-50 text-navy-800 border border-navy-200 px-2.5 py-1 rounded-lg">00:00 – 00:45</span>
+          <button onclick="prevScene()" id="btnPrevTop" class="px-2.5 py-1 rounded-lg bg-slate-200 hover:bg-slate-300 disabled:opacity-40 text-xs font-extrabold text-slate-800 transition">← Trước</button>
+          <button onclick="nextScene()" id="btnNextTop" class="px-3 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 disabled:opacity-40 text-xs font-extrabold text-white shadow transition">Tiếp →</button>
+        </div>
+      </div>
+
+      <!-- Thân phân cảnh (cuộn mượt) -->
+      <div id="sceneStage" class="flex-1 overflow-y-auto thin-scroll p-4 sm:p-6">
+        <!-- Nội dung từng phân cảnh render động tại đây -->
+      </div>
+
+      <!-- ===================================================================
+           3. THANH GIỌNG GIẢNG GIÁO VIÊN & PHỤ ĐỀ ĐỒNG BỘ (BOTTOM PLAYER)
+           =================================================================== -->
+      <footer class="bg-navy-950 text-white border-t border-slate-800 px-3 sm:px-5 py-2.5 shrink-0 z-30 shadow-2xl">
+        <div class="max-w-7xl mx-auto flex flex-col gap-2">
+          <!-- Dòng phụ đề đồng bộ lời Cô giảng -->
+          <div class="bg-navy-900/95 border border-slate-700/80 rounded-xl px-3.5 py-2 flex items-start gap-3">
+            <div id="voiceEq" class="flex items-end gap-0.5 h-5 pt-0.5 shrink-0" title="Trạng thái giọng giảng">
+              <div class="eq-bar"></div><div class="eq-bar"></div><div class="eq-bar"></div><div class="eq-bar"></div>
+            </div>
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center justify-between gap-2 mb-0.5">
+                <span class="text-[10px] font-extrabold uppercase tracking-wider text-amber-400">Lời giảng của Cô giáo (Đồng bộ hình ảnh)</span>
+                <span id="segCounter" class="font-mono text-[10px] text-slate-400 font-bold">Câu 1 / 3</span>
+              </div>
+              <p id="subtitleText" class="text-xs sm:text-sm text-slate-100 leading-relaxed font-medium">
+                Bấm nút “Nghe Cô giảng” bên dưới để nghe thuyết minh đồng bộ với hình vẽ và mô phỏng 3D.
+              </p>
+            </div>
+          </div>
+
+          <!-- Bộ điều khiển phát giọng giảng -->
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+              <button id="btnPlayVoice" onclick="toggleNarration()" class="bg-amber-500 hover:bg-amber-400 text-navy-950 px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-black shadow flex items-center gap-1.5 transition">
+                <span id="playVoiceIcon">▶</span>
+                <span id="playVoiceText">Nghe Cô giảng</span>
+              </button>
+              <button onclick="replayNarration()" title="Nghe lại phân cảnh này từ đầu" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200 transition">
+                ↺ Nghe lại
+              </button>
+              <button onclick="stepNarration(-1)" title="Câu giảng trước" class="px-2 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-300 transition">«</button>
+              <button onclick="stepNarration(1)" title="Câu giảng tiếp" class="px-2 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-300 transition">»</button>
+            </div>
+
+            <div class="flex items-center gap-2 flex-wrap text-xs">
+              <!-- Tốc độ đọc -->
+              <label class="flex items-center gap-1 bg-slate-900 border border-slate-700 px-2 py-1 rounded-lg">
+                <span class="text-slate-400 font-semibold">Tốc độ:</span>
+                <select id="rateSelect" onchange="onRateChange(this.value)" class="bg-transparent text-amber-300 font-mono font-bold focus:outline-none cursor-pointer">
+                  <option value="0.85" class="bg-navy-900">0.85x</option>
+                  <option value="1" selected="" class="bg-navy-900">1.0x</option>
+                  <option value="1.15" class="bg-navy-900">1.15x</option>
+                  <option value="1.3" class="bg-navy-900">1.3x</option>
+                </select>
+              </label>
+
+              <!-- Chọn giọng đọc tiếng Việt có sẵn trên máy -->
+              <label class="hidden md:flex items-center gap-1 bg-slate-900 border border-slate-700 px-2 py-1 rounded-lg max-w-[190px]">
+                <span class="text-slate-400 font-semibold shrink-0">Giọng:</span>
+                <select id="voiceSelect" onchange="onVoiceSelect(this.value)" class="bg-transparent text-sky-300 font-semibold text-[11px] truncate focus:outline-none cursor-pointer w-full">
+                  <option value="" class="bg-navy-900">Tự động (Tiếng Việt)</option>
+                </select>
+              </label>
+
+              <!-- Tự động chuyển phân cảnh -->
+              <label class="flex items-center gap-1.5 bg-slate-900 border border-slate-700 px-2.5 py-1 rounded-lg cursor-pointer">
+                <input id="chkAutoNext" type="checkbox" checked="" class="accent-emerald-400">
+                <span class="text-slate-300 font-semibold">Tự chuyển mục</span>
+              </label>
+            </div>
+          </div>
+        </div>
+      </footer>
+    </main>
+  </div>
+
+  <!-- =======================================================================
+       4. CÁC MODAL HỖ TRỢ (GẮN MP3 GIỌNG THẬT, IN PHIẾU TỰ HỌC, TOAST)
+       ======================================================================= -->
+
+  <!-- Modal Gắn tệp MP3/WAV giọng thật của giáo viên cho từng phân cảnh -->
+  <div id="audioModal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-xl w-full max-h-[85vh] flex flex-col shadow-2xl overflow-hidden border-2 border-navy-800">
+      <div class="bg-navy-900 text-white px-5 py-3.5 flex items-center justify-between">
+        <div>
+          <h3 class="font-black text-sm uppercase tracking-wider text-amber-400">🎤 Gắn tệp âm thanh MP3/WAV giọng thật</h3>
+          <p class="text-[11px] text-slate-300">Nếu không gắn tệp, hệ thống tự động đọc bằng giọng giảng tiếng Việt tích hợp.</p>
+        </div>
+        <button onclick="closeAudioConfigModal()" class="text-slate-300 hover:text-white text-xl font-bold">×</button>
+      </div>
+      <div id="audioModalList" class="flex-1 overflow-y-auto thin-scroll p-4 space-y-2 text-xs"></div>
+      <div class="p-3 bg-slate-50 border-t flex justify-end">
+        <button onclick="closeAudioConfigModal()" class="px-4 py-2 rounded-xl bg-navy-800 hover:bg-navy-700 text-white font-bold text-xs">Đóng</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Xem & In Phiếu tự học số 1 & số 2 -->
+  <div id="worksheetModal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-2xl w-full max-h-[88vh] flex flex-col shadow-2xl overflow-hidden border-2 border-navy-800">
+      <div class="bg-navy-900 text-white px-5 py-3.5 flex items-center justify-between no-print">
+        <h3 class="font-black text-sm uppercase tracking-wider text-amber-400">📋 Tổng hợp Phiếu tự học Bài 9 (Lớp học đảo ngược)</h3>
+        <button onclick="closeWorksheetPrintModal()" class="text-slate-300 hover:text-white text-xl font-bold">×</button>
+      </div>
+      <div id="worksheetPrintBody" class="flex-1 overflow-y-auto thin-scroll p-5 space-y-4 text-sm"></div>
+      <div class="p-3 bg-slate-50 border-t flex justify-between items-center no-print">
+        <span class="text-xs text-slate-500">Dữ liệu đã tự động lưu vào bộ nhớ SCORM / trình duyệt.</span>
+        <div class="flex gap-2">
+          <button onclick="window.print()" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs">🖨 In / Lưu PDF</button>
+          <button onclick="closeWorksheetPrintModal()" class="px-4 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold text-xs">Đóng</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast thông báo gọn nhẹ (tuyệt đối không dùng alert) -->
+  <div id="toastMsg" class="hidden fixed bottom-24 right-5 z-50 bg-navy-950 text-amber-300 border border-amber-400/70 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold shadow-2xl max-w-sm"></div>
+
+  <!-- =======================================================================
+       5. TOÀN BỘ MÃ NGUỒN: SCORM 1.2 API + 10 PHÂN CẢNH + MÔ PHỎNG 3D + ZIP
+       ======================================================================= -->
+  <script>
+    // Lưu bản HTML gốc sạch ngay lúc khởi động (trước khi render DOM động) để xuất gói SCORM .zip chuẩn 100%
+    let PRISTINE_SOURCE_HTML = '';
+
+    // =========================================================================
+    // A. GIAO TIẾP CHUẨN SCORM 1.2 API CHO K12ONLINE (TỰ DÒ API + LƯU TIẾN ĐỘ)
+    // =========================================================================
+    const Scorm12 = (() => {
+      let api = null;
+      let initialized = false;
+      const startTimeMs = Date.now();
+
+      function findAPI(win) {
+        let tries = 0;
+        while (win && !win.API && tries < 10) {
+          if (win.parent && win.parent !== win) win = win.parent;
+          else break;
+          tries++;
+        }
+        return (win && win.API) ? win.API : null;
+      }
+
+      function formatSessionTime(ms) {
+        const totalSec = Math.max(0, Math.floor(ms / 1000));
+        const h = String(Math.floor(totalSec / 3600)).padStart(2, '0');
+        const m = String(Math.floor((totalSec % 3600) / 60)).padStart(2, '0');
+        const s = String(totalSec % 60).padStart(2, '0');
+        return `${h}:${m}:${s}`;
+      }
+
+      return {
+        init() {
+          try {
+            api = findAPI(window) || (window.opener ? findAPI(window.opener) : null);
+            if (api && typeof api.LMSInitialize === 'function') {
+              const res = api.LMSInitialize('');
+              initialized = (res === 'true' || res === true);
+            }
+          } catch (_) {
+            initialized = false;
+          }
+          const dot = document.getElementById('scormDot');
+          const lbl = document.getElementById('scormLabel');
+          if (initialized) {
+            if (dot) dot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
+            if (lbl) lbl.textContent = 'Đã kết nối K12Online (SCORM 1.2)';
+          }
+          return initialized;
+        },
+        isConnected() { return initialized && !!api; },
+        getSuspendData() {
+          try {
+            if (initialized && api) {
+              const raw = api.LMSGetValue('cmi.suspend_data');
+              if (raw) return JSON.parse(raw);
+            }
+            const local = localStorage.getItem('CN10_BAI9_SCORM_STATE');
+            return local ? JSON.parse(local) : null;
+          } catch (_) {
+            return null;
+          }
+        },
+        saveProgress(score, progressPct, stateObj, forceCompleted = false) {
+          const payload = JSON.stringify(stateObj);
+          try { localStorage.setItem('CN10_BAI9_SCORM_STATE', payload); } catch (_) {}
+          if (!initialized || !api) return false;
+          try {
+            api.LMSSetValue('cmi.core.score.min', '0');
+            api.LMSSetValue('cmi.core.score.max', '100');
+            api.LMSSetValue('cmi.core.score.raw', String(Math.round(score)));
+            api.LMSSetValue('cmi.core.lesson_location', String(stateObj.currentScene));
+            api.LMSSetValue('cmi.core.session_time', formatSessionTime(Date.now() - startTimeMs));
+            api.LMSSetValue('cmi.suspend_data', payload.slice(0, 4000));
+            const status = (forceCompleted || (progressPct >= 90 && score >= 50))
+              ? (score >= 70 ? 'passed' : 'completed')
+              : 'incomplete';
+            api.LMSSetValue('cmi.core.lesson_status', status);
+            api.LMSCommit('');
+            return true;
+          } catch (_) {
+            return false;
+          }
+        },
+        finish() {
+          if (!initialized || !api) return;
+          try {
+            api.LMSSetValue('cmi.core.session_time', formatSessionTime(Date.now() - startTimeMs));
+            api.LMSCommit('');
+            api.LMSFinish('');
+            initialized = false;
+          } catch (_) {}
+        }
+      };
+    })();
+
+    // =========================================================================
+    // B. TRẠNG THÁI HỌC TẬP TOÀN CỤC & DỮ LIỆU 6 CÂU HỎI KIỂM TRA (100 ĐIỂM)
+    // =========================================================================
+    const state = {
+      currentScene: 0,
+      visited: [0],
+      quizAnswers: {}, // { q1: idx, ..., q6: idx }
+      studentName: '',
+      studentClass: '10',
+      ws1Order: '',
+      ws1Pos: '',
+      ws1Diff: '',
+      ws2Blocks: '',
+      ws2Question: '',
+      submittedLMS: false
+    };
+
+    const QUIZZES = {
+      q1: {
+        pts: 15,
+        question: 'Câu 1 (Video 1): Trong Phương pháp chiếu góc thứ nhất (PPCG1), thứ tự vị trí đúng là gì?',
+        options: [
+          'A. Người quan sát → Mặt phẳng hình chiếu → Vật thể',
+          'B. Người quan sát → Vật thể → Mặt phẳng hình chiếu',
+          'C. Vật thể → Người quan sát → Mặt phẳng hình chiếu',
+          'D. Mặt phẳng hình chiếu → Vật thể → Người quan sát'
+        ],
+        correct: 1,
+        explain: 'Trong PPCG1, vật thể luôn nằm ở GIỮA người quan sát và mặt phẳng hình chiếu.'
+      },
+      q2: {
+        pts: 15,
+        question: 'Câu 2 (Video 1): Sau khi quay mở 90° theo PPCG1, Hình chiếu bằng (B) và Hình chiếu cạnh (C) nằm ở đâu so với Hình chiếu đứng (A)?',
+        options: [
+          'A. B nằm trên A; C nằm bên trái A',
+          'B. B nằm dưới A; C nằm bên trái A',
+          'C. B nằm dưới A; C nằm bên phải A',
+          'D. B nằm trên A; C nằm bên phải A'
+        ],
+        correct: 2,
+        explain: 'Chuẩn PPCG1 (TCVN Việt Nam): Hình chiếu bằng ở DƯỚI, Hình chiếu cạnh ở BÊN PHẢI hình chiếu đứng.'
+      },
+      q3: {
+        pts: 20,
+        question: 'Câu 3 (Video 1): Theo Hình 9.6, kích thước m và n của Hình chiếu cạnh (D3) được xác định như thế nào?',
+        options: [
+          'A. n = Chiều Dài (từ D1); m = Chiều Cao (từ D2)',
+          'B. n = Chiều Cao (gióng ngang từ D1); m = Chiều Rộng (gióng qua đường 45° từ D2)',
+          'C. n = Chiều Rộng (từ D2); m = Chiều Dài (từ D1)',
+          'D. n và m đều đo ước lượng bằng mắt'
+        ],
+        correct: 1,
+        explain: 'D1 và D3 cùng chiều Cao (n = Cao, gióng ngang); D2 và D3 cùng chiều Rộng (m = Rộng, gióng qua đường phân giác 45°).'
+      },
+      q4: {
+        pts: 15,
+        question: 'Câu 4 (Video 2): Ở Bước 2 quy trình vẽ Giá đỡ (Hình 9.12), ta vẽ 3 hình chiếu hộp bao ngoài bằng loại nét nào?',
+        options: [
+          'A. Nét liền đậm bằng bút 2B',
+          'B. Nét đứt mảnh',
+          'C. Nét liền mảnh (~0,25 mm) bằng bút chì cứng 2H/HB',
+          'D. Nét gạch chấm mảnh'
+        ],
+        correct: 2,
+        explain: 'Bước 2 và Bước 3 luôn dựng hình bằng nét liền mảnh (2H/HB) để dễ căn chỉnh và tẩy sạch đường gióng ở Bước 4.'
+      },
+      q5: {
+        pts: 15,
+        question: 'Câu 5 (Video 2): Rãnh hộp chữ nhật 18×12 mm ở đầu trái đế Giá đỡ khi nhìn từ trước (Hình chiếu đứng) có mép sâu 18 mm được vẽ bằng nét gì?',
+        options: [
+          'A. Nét đứt mảnh (do bị thành đế phía trước che khuất)',
+          'B. Nét liền đậm',
+          'C. Nét gạch chấm mảnh',
+          'D. Không cần vẽ trên hình chiếu đứng'
+        ],
+        correct: 0,
+        explain: 'Mép sâu 18 mm nằm khuất sau thành đế khi nhìn từ trước nên vẽ bằng nét đứt mảnh; khi nhìn từ trái (HC cạnh) thấy trực diện nên vẽ nét liền đậm.'
+      },
+      q6: {
+        pts: 20,
+        question: 'Câu 6 (Video 2): Lỗ trụ Ø24 mm xuyên ngang thành đứng của Giá đỡ được biểu diễn như thế nào trên 3 hình chiếu?',
+        options: [
+          'A. Đường tròn trên cả 3 hình chiếu',
+          'B. Đường tròn + đường tâm chữ thập trên HC cạnh; 2 nét đứt mảnh song song + đường tâm trên HC đứng và HC bằng',
+          'C. Đường tròn trên HC đứng; 2 nét liền đậm trên HC bằng và HC cạnh',
+          'D. Chỉ vẽ đường tròn trên HC cạnh, 2 hình chiếu còn lại bỏ qua'
+        ],
+        correct: 1,
+        explain: 'Quy luật vàng về lỗ trụ: 1 hình chiếu dọc trục hiện đường tròn Ø24; 2 hình chiếu vuông góc trục hiện 2 nét đứt mảnh + đường tâm ở giữa.'
+      }
+    };
+
+    // =========================================================================
+    // C. ĐỊNH NGHĨA 10 PHÂN CẢNH TƯƠNG TÁC (VIDEO 1 + VIDEO 2)
+    // =========================================================================
+    const SCENES = [
+      {
+        id: 0,
+        module: 'VIDEO 1 • TRƯỚC TIẾT 1 • KHỞI ĐỘNG',
+        shortTitle: '1. Tình huống khối chữ L (H.9.1)',
+        title: 'Khởi động: Tại sao kĩ thuật cần Hình chiếu vuông góc? (Hình 9.1)',
+        duration: '00:00 – 00:45',
+        narration: [
+          { cue: 0, text: 'Chào mừng các em lớp 10 đến với bài tự học ở nhà Bài 9: Hình chiếu vuông góc! Hãy quan sát Hình 9.1 sách giáo khoa trang 52 cùng đoạn văn mô tả khối chữ L ngay bên cạnh.' },
+          { cue: 1, text: 'Thử đóng vai người thợ cơ khí: Nếu chỉ đọc đoạn văn bên phải, em có biết tâm lỗ trụ đứng Phi 20 và lỗ trụ ngang Phi 15 nằm cách các cạnh bao nhiêu mi-li-mét không? Câu trả lời là KHÔNG THỂ!' },
+          { cue: 2, text: 'Hãy nhìn 3 vòng tròn đỏ đang nhấp nháy trên Hình 9.1: đoạn văn đã bỏ sót hoàn toàn 3 kích thước định vị tâm lỗ là 20, 17 phẩy 5 và 20. Đó chính là lí do bản vẽ hình chiếu vuông góc trực quan và chính xác tuyệt đối hơn mô tả bằng lời!' }
+        ],
+        render: renderScene0
+      },
+      {
+        id: 1,
+        module: 'VIDEO 1 • TRƯỚC TIẾT 1 • MÔ PHỎNG 3D',
+        shortTitle: '2. Mô phỏng 3D PPCG1 (H.9.2–9.5)',
+        title: 'Mô phỏng 3D Phương pháp chiếu góc thứ nhất (PPCG1): Từ 3D sang 2D',
+        duration: '00:45 – 02:15',
+        narration: [
+          { cue: 0, text: 'Đầu tiên, hãy quan sát mô phỏng 3D xuất hiện lần lượt hệ thống 3 mặt phẳng hình chiếu vuông góc với nhau từng đôi một tại gốc O: Mặt phẳng hình chiếu đứng P1 màu hồng, mặt phẳng hình chiếu bằng P2 màu xanh và mặt phẳng hình chiếu cạnh P3 màu vàng.' },
+          { cue: 1, text: 'Tiếp theo tương ứng đoạn a: Đặt vật thể khối chữ L có mặt vát vào bên trong góc tạo bởi 3 mặt phẳng P1, P2, P3. Các em nhớ quy tắc vàng của góc chiếu thứ nhất: Vật thể luôn nằm ở GIỮA người quan sát và mặt phẳng hình chiếu!' },
+          { cue: 2, text: 'Bước chiếu thứ nhất: Người quan sát nhìn theo hướng chiếu từ trước vuông góc tới P1. Chùm tia chiếu màu hồng đi từ các đỉnh vật thể chạm lên P1 tạo thành Hình chiếu đứng A, gồm dạng chữ L và một nét liền đậm ngang của chân mặt vát.' },
+          { cue: 3, text: 'Bước chiếu thứ hai: Nhìn theo hướng chiếu từ trên xuống vuông góc với P2. Chùm tia chiếu màu xanh dương chiếu thẳng xuống P2 tạo thành Hình chiếu bằng B thể hiện phần khối cao, bậc thấp và ranh giới mặt vát.' },
+          { cue: 4, text: 'Bước chiếu thứ ba: Nhìn theo hướng chiếu từ trái sang phải vuông góc với P3. Chùm tia chiếu màu cam tạo thành Hình chiếu cạnh C. Đặc biệt chú ý: cạnh đỉnh của bậc thấp bị khối cao che khuất nên hiện thành một NÉT ĐỨT MẢNH!' },
+          { cue: 5, text: 'Đây là hình ảnh tổng hợp không gian tương ứng Hình 9.3 sách giáo khoa với đầy đủ 3 hướng chiếu, 3 chùm tia chiếu và 3 hình chiếu A, B, C. Các em có thể dùng chuột hoặc ngón tay kéo xoay mô hình 3D để quan sát mọi góc độ!' },
+          { cue: 6, text: 'Cuối cùng tương ứng đoạn b: Để vẽ trên một tờ giấy phẳng, ta giữ cố định P1, quay P2 quanh trục Ox xuống dưới 90 độ và quay P3 quanh trục Oz sang phải 90 độ. Kết quả: Hình chiếu bằng B nằm DƯỚI, hình chiếu cạnh C nằm BÊN PHẢI hình chiếu đứng A và liên kết qua đường phân giác 45 độ!' }
+        ],
+        render: renderScene1
+      },
+      {
+        id: 2,
+        module: 'VIDEO 1 • TRƯỚC TIẾT 1 • QUY TẮC GIÓNG',
+        shortTitle: '3. Mối quan hệ kích thước (H.9.6)',
+        title: 'Giải mã Hình 9.6: 3 Quy tắc gióng kích thước vàng (Dài – Cao – Rộng)',
+        duration: '02:15 – 02:55',
+        narration: [
+          { cue: 0, text: 'Ba hình chiếu trên một bản vẽ không hề nằm rời rạc mà liên kết chặt chẽ theo 3 quy tắc kích thước trên Hình 9.6.' },
+          { cue: 1, text: 'Quy tắc 1 màu xanh dương: Hình chiếu đứng D1 và hình chiếu bằng D2 luôn thẳng hàng theo phương đứng và có cùng CHIỀU DÀI. Quy tắc 2 màu xanh lá: D1 và hình chiếu cạnh D3 gióng nằm ngang nên luôn có cùng CHIỀU CAO, tức n bằng Cao.' },
+          { cue: 2, text: 'Quy tắc 3 màu đỏ cực kì quan trọng: Từ hai mép chiều rộng của D2, kẻ ngang gặp đường phân giác 45 độ vẽ từ gốc O, rồi gióng thẳng đứng lên trên ta sẽ tìm được kích thước m của D3 bằng đúng CHIỀU RỘNG!' }
+        ],
+        render: renderScene2
+      },
+      {
+        id: 3,
+        module: 'VIDEO 1 • TRƯỚC TIẾT 1 • SO SÁNH PPCG3',
+        shortTitle: '4. PPCG3 & Đối chiếu (H.9.7–9.8)',
+        title: 'Phương pháp chiếu góc thứ ba (PPCG3) & So sánh với PPCG1',
+        duration: '02:55 – 03:45',
+        narration: [
+          { cue: 0, text: 'Khác với PPCG1, ở Phương pháp chiếu góc thứ ba trên Hình 9.7, các mặt phẳng hình chiếu được đặt chắn ở GIỮA người quan sát và vật thể, nên bắt buộc phải xem chúng như những tấm kính TRONG SUỐT.' },
+          { cue: 1, text: 'Khi quay mở các mặt phẳng theo Hình 9.8, vị trí hình chiếu đảo ngược hoàn toàn: Hình chiếu bằng B nằm PHÍA TRÊN hình chiếu đứng A, còn Hình chiếu cạnh C nằm BÊN TRÁI hình chiếu đứng A.' },
+          { cue: 2, text: 'Theo hộp Thông tin bổ sung trang 54: Việt Nam và nhiều nước châu Âu dùng PPCG1; Mĩ, Nhật Bản, Canada dùng PPCG3. Từ đây về sau, lớp ta thống nhất dùng chuẩn PPCG1 của Việt Nam!' }
+        ],
+        render: renderScene3
+      },
+      {
+        id: 4,
+        module: 'VIDEO 1 • KIỂM TRA CHẶNG 1 & PHIẾU SỐ 1',
+        shortTitle: '5. Quiz Chặng 1 & Phiếu tự học 1',
+        title: 'Kiểm tra hiểu bài Video 1 (50 điểm) & Hoàn thành Phiếu tự học số 1',
+        duration: '03:45 – 04:00',
+        narration: [
+          { cue: 0, text: 'Tuyệt vời! Em đã xem xong toàn bộ nội dung Video 1. Hãy trả lời 3 câu hỏi kiểm tra nhanh bên trái để ghi nhận 50 điểm đầu tiên lên hệ thống K12Online và điền gọn Phiếu tự học số 1 chuẩn bị cho Tiết 1 trên lớp nhé!' }
+        ],
+        render: renderScene4
+      },
+      {
+        id: 5,
+        module: 'VIDEO 2 • TRƯỚC TIẾT 2 • BƯỚC 1 VẼ',
+        shortTitle: '6. Bước 1: Phân tích Giá đỡ (H.9.10)',
+        title: 'Bước 1: Phân tích vật thể Giá đỡ thành 3 khối đơn giản & Chọn hướng chiếu',
+        duration: '00:00 – 01:05',
+        narration: [
+          { cue: 0, text: 'Chào các em trở lại với Video số 2 trước Tiết 2! Để vẽ chuẩn 3 hình chiếu vuông góc, bí quyết của kĩ sư cơ khí là không vẽ vội mà đi qua đúng 4 bước trên vật mẫu Giá đỡ Hình 9.10.' },
+          { cue: 1, text: 'Bước 1: Phân tích Giá đỡ có kích thước bao Dài 78, Rộng 36, Cao 66 mi-li-mét thành 3 khối đơn giản: Khối 1 dạng chữ L, Khối 2 là rãnh hộp chữ nhật 18 nhân 12 khoét ở đầu đế, và Khối 3 là lỗ trụ Phi 24 xuyên ngang thành đứng.' },
+          { cue: 2, text: 'Ta chọn hướng nhìn thẳng vào mặt chữ L làm hướng chiếu từ trước vì nó thể hiện rõ nhất đặc trưng hình dáng của Giá đỡ và giảm tối đa số lượng nét khuất!' }
+        ],
+        render: renderScene5
+      },
+      {
+        id: 6,
+        module: 'VIDEO 2 • TRƯỚC TIẾT 2 • BƯỚC 2 VẼ',
+        shortTitle: '7. Bước 2: Khung bao nét mảnh (H.9.12)',
+        title: 'Bước 2: Vẽ 3 hình chiếu hộp bao ngoài bằng nét liền mảnh & Đường 45°',
+        duration: '01:05 – 02:00',
+        narration: [
+          { cue: 0, text: 'Sang Bước 2 trên Hình 9.12: Các em dùng bút chì cứng 2H hoặc HB vẽ thật nhẹ tay bằng nét liền mảnh rộng khoảng 0 phẩy 25 mi-li-mét ba hình chữ nhật bao ngoài.' },
+          { cue: 1, text: 'Hình chiếu đứng 78 nhân 66; Hình chiếu bằng 78 nhân 36 gióng thẳng xuống dưới; và đặc biệt, trượt ê ke 45 độ tựa sát thước thẳng cố định để kẻ đường gióng 45 độ dựng chuẩn khung Hình chiếu cạnh 36 nhân 66 mà không bao giờ bị lệch!' }
+        ],
+        render: renderScene6
+      },
+      {
+        id: 7,
+        module: 'VIDEO 2 • TRƯỚC TIẾT 2 • BƯỚC 3 VẼ',
+        shortTitle: '8. Bước 3: Rãnh hộp & Lỗ trụ (H.9.13–15)',
+        title: 'Bước 3: Vẽ từng bộ phận – Giải mã Nét khuất rãnh hộp & Lỗ trụ Ø24 mm',
+        duration: '02:00 – 03:20',
+        narration: [
+          { cue: 0, text: 'Bước 3 là bước dễ mất điểm nhất nếu không quan sát kĩ! Sau khi vẽ khối chữ L, ta vẽ tiếp rãnh hộp rộng 12 sâu 18 trên Hình 9.14. Hãy bấm nút chuyển đổi để quan sát từng chi tiết.' },
+          { cue: 1, text: 'Khi nhìn từ trước vào đế, mép sâu 18 của rãnh bị phần đế phía trước che khuất nên trên Hình chiếu đứng phải vẽ bằng NÉT ĐỨT MẢNH. Còn trên Hình chiếu cạnh nhìn thẳng vào miệng rãnh nên hai mép rãnh vẽ bằng NÉT LIỀN ĐẬM.' },
+          { cue: 2, text: 'Tiếp đến lỗ trụ Phi 24 trên Hình 9.15: Nhớ quy luật vàng về lỗ trụ! Trên Hình chiếu cạnh nhìn dọc trục lỗ, nó là ĐƯỜNG TRÒN Phi 24 kèm đường tâm chữ thập; còn trên Hình chiếu đứng và bằng, lỗ bị che khuất nên hiện thành HAI NÉT ĐỨT MẢNH song song và đường tâm ở giữa!' }
+        ],
+        render: renderScene7
+      },
+      {
+        id: 8,
+        module: 'VIDEO 2 • TRƯỚC TIẾT 2 • BƯỚC 4 VẼ',
+        shortTitle: '9. Bước 4: Tô nét & 4 lỗi cần tránh (H.9.16)',
+        title: 'Bước 4: Hoàn thiện nét vẽ chuẩn TCVN, ghi kích thước & 4 lỗi cần tránh',
+        duration: '03:20 – 04:15',
+        narration: [
+          { cue: 0, text: 'Cuối cùng ở Bước 4 trên Hình 9.16: Em tẩy sạch toàn bộ đường gióng thừa và đường 45 độ, sau đó đổi sang bút chì mềm 2B tô nét liền đậm rộng khoảng 0 phẩy 5 mi-li-mét cho các cạnh thấy.' },
+          { cue: 1, text: 'Ghi đầy đủ bộ kích thước 78, 66, 48, 24, 18, 36, 12 và Phi 24 sao cho đường kích thước cách đường bao 7 đến 10 mi-li-mét và tuyệt đối không ghi trùng lặp. Hãy rà kĩ 4 lỗi thường gặp bên phải để đạt 10 điểm thực hành trên lớp nhé!' }
+        ],
+        render: renderScene8
+      },
+      {
+        id: 9,
+        module: 'VIDEO 2 • KIỂM TRA CHẶNG 2 & NỘP K12ONLINE',
+        shortTitle: '10. Quiz Chặng 2 & Phiếu tự học 2',
+        title: 'Hoàn thành kiểm tra Video 2 (50 điểm), Phiếu tự học số 2 & Gửi điểm K12Online',
+        duration: '04:15 – 04:30',
+        narration: [
+          { cue: 0, text: 'Chúc mừng em đã đi tới chặng cuối cùng! Hãy trả lời 3 câu hỏi kiểm tra Chặng 2, ghi lại ít nhất một vị trí còn băn khoăn vào Phiếu tự học số 2 để Cô giải đáp trực tiếp ở Tiết 2, rồi bấm nút Xác nhận hoàn thành gửi điểm lên K12Online nhé!' }
+        ],
+        render: renderScene9
+      }
+    ];
+
+    // =========================================================================
+    // D. CÁC HÀM RENDER NỘI DUNG TỪNG PHÂN CẢNH (10 PHÂN CẢNH)
+    // =========================================================================
+
+    /** Phân cảnh 0: Khởi động Hình 9.1 */
+    function renderScene0(cue) {
+      const showErr = cue >= 2;
+      return `
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 max-w-6xl mx-auto">
+          <div class="lg:col-span-7 bg-white rounded-2xl border-2 border-slate-200 shadow-md p-4 flex flex-col items-center justify-center relative">
+            <div class="w-full flex items-center justify-between mb-2">
+              <span class="bg-navy-800 text-white text-xs font-bold px-2.5 py-1 rounded-lg">Hình 9.1 (SGK tr. 52)</span>
+              <button onclick="document.querySelectorAll('.s0-err').forEach(el=>el.classList.toggle('hidden'))" class="text-xs font-extrabold text-red-600 bg-red-50 hover:bg-red-100 border border-red-200 px-2.5 py-1 rounded-lg transition">
+                &#128269; Bật/Tắt 3 vòng đỏ định vị
+              </button>
+            </div>
+            <svg viewBox="0 0 430 325" class="w-full max-w-md h-auto">
+              <g transform="translate(115, 20)">
+                <path d="M 0,0 L 30,0 L 30,80 L 100,80 L 100,120 L 0,120 Z" class="svg-thick" fill="#F8FAFC"/>
+                <line x1="0" y1="25" x2="30" y2="25" class="svg-hidden"/>
+                <line x1="0" y1="55" x2="30" y2="55" class="svg-hidden"/>
+                <line x1="-8" y1="40" x2="38" y2="40" class="svg-center"/>
+                <line x1="45" y1="80" x2="45" y2="120" class="svg-hidden"/>
+                <line x1="85" y1="80" x2="85" y2="120" class="svg-hidden"/>
+                <line x1="65" y1="72" x2="65" y2="128" class="svg-center"/>
+                <line x1="0" y1="0" x2="-48" y2="0" class="svg-dim"/><line x1="0" y1="120" x2="-48" y2="120" class="svg-dim"/>
+                <line x1="-42" y1="0" x2="-42" y2="120" class="svg-dim"/><text x="-55" y="64" class="svg-dim-txt" transform="rotate(-90 -55 64)">60</text>
+                <line x1="-18" y1="0" x2="-18" y2="40" class="svg-dim"/><line x1="0" y1="40" x2="-24" y2="40" class="svg-dim"/>
+                <text x="-30" y="25" class="svg-dim-txt" transform="rotate(-90 -30 25)">20</text>
+                <line x1="30" y1="25" x2="72" y2="25" class="svg-dim"/><line x1="30" y1="55" x2="72" y2="55" class="svg-dim"/>
+                <line x1="65" y1="25" x2="65" y2="55" class="svg-dim"/><text x="58" y="45" class="svg-dim-txt" transform="rotate(-90 58 45)">Ø15</text>
+                <line x1="100" y1="80" x2="130" y2="80" class="svg-dim"/><line x1="100" y1="120" x2="130" y2="120" class="svg-dim"/>
+                <line x1="124" y1="80" x2="124" y2="120" class="svg-dim"/><text x="117" y="106" class="svg-dim-txt" transform="rotate(-90 117 106)">20</text>
+                <circle cx="-24" cy="20" r="18" fill="rgba(220,38,38,0.15)" stroke="#DC2626" stroke-width="3" class="s0-err pulse-err ${showErr ? '' : 'hidden'}"/>
+              </g>
+              <g transform="translate(115, 190)">
+                <rect x="0" y="0" width="100" height="80" class="svg-thick" fill="#F8FAFC"/>
+                <line x1="30" y1="0" x2="30" y2="80" class="svg-thick"/>
+                <circle cx="65" cy="40" r="20" class="svg-thick" fill="#FFFFFF"/>
+                <line x1="39" y1="40" x2="91" y2="40" class="svg-center"/><line x1="65" y1="14" x2="65" y2="66" class="svg-center"/>
+                <line x1="0" y1="0" x2="0" y2="-26" class="svg-dim"/><line x1="30" y1="0" x2="30" y2="-26" class="svg-dim"/><line x1="65" y1="14" x2="65" y2="-26" class="svg-dim"/>
+                <line x1="0" y1="-20" x2="65" y2="-20" class="svg-dim"/><text x="8" y="-24" class="svg-dim-txt">15</text><text x="34" y="-24" class="svg-dim-txt">17,5</text>
+                <line x1="0" y1="80" x2="0" y2="106" class="svg-dim"/><line x1="100" y1="80" x2="100" y2="106" class="svg-dim"/>
+                <line x1="0" y1="100" x2="100" y2="100" class="svg-dim"/><text x="42" y="96" class="svg-dim-txt">50</text>
+                <line x1="55" y1="58" x2="35" y2="90" class="svg-dim"/><line x1="35" y1="90" x2="6" y2="90" class="svg-dim"/><text x="7" y="86" class="svg-dim-txt">Ø20</text>
+                <line x1="100" y1="0" x2="148" y2="0" class="svg-dim"/><line x1="100" y1="80" x2="148" y2="80" class="svg-dim"/><line x1="91" y1="40" x2="124" y2="40" class="svg-dim"/>
+                <line x1="118" y1="40" x2="118" y2="80" class="svg-dim"/><line x1="142" y1="0" x2="142" y2="80" class="svg-dim"/>
+                <text x="112" y="67" class="svg-dim-txt" transform="rotate(-90 112 67)">20</text><text x="136" y="47" class="svg-dim-txt" transform="rotate(-90 136 47)">40</text>
+                <circle cx="48" cy="-25" r="19" fill="rgba(220,38,38,0.15)" stroke="#DC2626" stroke-width="3" class="s0-err pulse-err ${showErr ? '' : 'hidden'}"/>
+                <circle cx="114" cy="60" r="18" fill="rgba(220,38,38,0.15)" stroke="#DC2626" stroke-width="3" class="s0-err pulse-err ${showErr ? '' : 'hidden'}"/>
+              </g>
+            </svg>
+          </div>
+          <div class="lg:col-span-5 flex flex-col gap-4 justify-center">
+            <div class="bg-amber-50 border-2 border-amber-300 rounded-2xl p-4 shadow-sm">
+              <div class="text-xs font-black text-amber-800 uppercase mb-1.5">Đoạn văn mô tả trong SGK (tr. 52)</div>
+              <p class="text-sm text-slate-800 italic leading-relaxed">
+                &ldquo;Một vật thể có dạng hình chữ L. Chiều cao bằng 60 mm, phần nét ngang cao 20 mm. Chiều dài 50 mm, phần nét đứng 15 mm. Chiều rộng 40 mm. Trên phần nét ngang có lỗ trụ đứng Ø20 mm. Trên phần nét đứng có lỗ trụ ngang Ø15 mm.&rdquo;
+              </p>
+            </div>
+            <div class="bg-red-50 border-2 ${showErr ? 'border-red-500 ring-2 ring-red-100' : 'border-red-200'} rounded-2xl p-4 shadow-sm">
+              <div class="text-xs font-black text-red-700 uppercase mb-1">&#9888; Điểm thiếu sót chết người của văn bản</div>
+              <p class="text-sm text-red-950 font-medium">Đoạn văn chỉ nêu đường kính lỗ mà <b>thiếu hoàn toàn 3 kích thước định vị tâm lỗ</b> (20; 17,5; 20 mm) &rarr; Thợ cơ khí không thể gia công chính xác!</p>
+            </div>
+            <div class="bg-navy-900 text-white rounded-2xl p-4 shadow">
+              <div class="text-xs font-extrabold text-amber-400 uppercase mb-1">&#10004; Kết luận rút ra</div>
+              <p class="text-sm text-slate-100"><b>Hình chiếu vuông góc</b> là ngôn ngữ kĩ thuật trực quan, ngắn gọn và chính xác tuyệt đối về cả hình dạng lẫn vị trí tương đối.</p>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    /** Phân cảnh 1: MÔ PHỎNG 3D THREE.JS NHÚNG TRỰC TIẾP (PPCG1 – 7 BƯỚC TUẦN TỰ) */
+    function renderScene1(cue) {
+      const stepsShort = [
+        '1. MP P1–P2–P3',
+        '2. Vật thể',
+        '3. Chiếu đứng A',
+        '4. Chiếu bằng B',
+        '5. Chiếu cạnh C',
+        '6. Tổng hợp 3D',
+        '7. Mở phẳng 90°'
+      ];
+      return `
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 max-w-7xl mx-auto">
+          <!-- Cột trái/chính: Khung Mô phỏng 3D Three.js tương tác trực tiếp -->
+          <div id="sim3dWrapper" class="lg:col-span-8 bg-white rounded-2xl border-2 border-navy-800/25 shadow-md flex flex-col overflow-hidden">
+            <!-- Thanh công cụ 3D trên cùng -->
+            <div class="bg-navy-900 text-white px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="bg-amber-400 text-navy-950 font-mono text-[11px] font-black px-2 py-0.5 rounded">3D LIVE</span>
+                <span id="sim3dStepLabel" class="text-xs font-extrabold truncate">Bước 1/7: Hệ thống 3 mặt phẳng P1, P2, P3</span>
+              </div>
+              <div class="flex items-center gap-1 flex-wrap">
+                <button onclick="PPCG1Sim3D.setCameraPreset('iso')" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-bold text-amber-300 transition">3D Chuẩn</button>
+                <button onclick="PPCG1Sim3D.setCameraPreset('front')" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-bold text-pink-300 transition">Trước</button>
+                <button onclick="PPCG1Sim3D.setCameraPreset('top')" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-bold text-sky-300 transition">Trên</button>
+                <button onclick="PPCG1Sim3D.setCameraPreset('left')" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-bold text-yellow-300 transition">Trái</button>
+                <button onclick="PPCG1Sim3D.replayStep()" title="Chiếu lại hoạt ảnh bước này" class="px-2 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/40 text-[11px] font-bold text-amber-300 transition">&#8634;</button>
+                <button onclick="PPCG1Sim3D.zoom(-1.2)" title="Phóng to" class="w-6 h-6 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-black">+</button>
+                <button onclick="PPCG1Sim3D.zoom(1.2)" title="Thu nhỏ" class="w-6 h-6 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-black">&minus;</button>
+                <button id="btnSim3dExpand" onclick="PPCG1Sim3D.toggleExpand()" title="Phóng rộng khung 3D" class="px-2 py-1 rounded-lg bg-blue-600 hover:bg-blue-500 text-[11px] font-bold transition">&#x26F6;</button>
+              </div>
+            </div>
+
+            <!-- Vùng Canvas Three.js -->
+            <div class="sim3d-canvas-wrap relative w-full h-[320px] sm:h-[390px] lg:h-[420px] bg-slate-100">
+              <canvas id="ppcg1Viewport3D"></canvas>
+              <div id="sim3dSubPhase" class="pointer-events-none absolute top-2.5 left-2.5 bg-white/95 text-navy-900 border border-slate-300 shadow px-2.5 py-1 rounded-lg text-[11px] font-bold flex items-center gap-1.5 max-w-[92%]">
+                <span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping shrink-0"></span>
+                <span id="sim3dSubPhaseText" class="truncate">Đang xuất hiện lần lượt P1, P2, P3...</span>
+              </div>
+              <div class="pointer-events-none hidden sm:block absolute bottom-2 left-2.5 bg-navy-950/75 text-slate-200 px-2.5 py-1 rounded-lg text-[10px] font-medium">
+                &#128433; Kéo chuột / vuốt để xoay 3D &bull; Cuộn để phóng to/thu nhỏ
+              </div>
+            </div>
+
+            <!-- Thanh chọn trực tiếp 7 bước tuần tự & Thanh kéo góc quay 90° -->
+            <div class="bg-slate-900 text-white p-2.5 space-y-2 border-t border-slate-800">
+              <div id="sim3dStepBtns" class="flex items-center gap-1.5 overflow-x-auto thin-scroll pb-0.5">
+                ${stepsShort.map((lbl, idx) => `
+                  <button onclick="selectScene1Step(${idx})" data-simstep="${idx}"
+                    class="sim3d-step-btn shrink-0 px-2.5 py-1 rounded-lg text-[11px] font-bold border transition ${idx === cue ? 'bg-amber-400 text-navy-950 border-amber-300' : 'bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700'}">
+                    ${lbl}
+                  </button>
+                `).join('')}
+              </div>
+              <div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-800 text-[11px]">
+                <div class="flex items-center gap-2 flex-1 min-w-[200px]">
+                  <span class="font-bold text-sky-300 shrink-0">&#128260; Quay mở P<sub>2</sub>, P<sub>3</sub>:</span>
+                  <input id="sim3dUnfoldSlider" type="range" min="0" max="90" step="1" value="${cue === 6 ? 90 : 0}"
+                    oninput="PPCG1Sim3D.onManualUnfold(this.value)" class="flex-1 accent-amber-400 cursor-pointer">
+                  <span id="sim3dUnfoldLabel" class="font-mono font-extrabold text-amber-400 w-8 text-right">${cue === 6 ? '90°' : '0°'}</span>
+                </div>
+                <div class="flex items-center gap-1.5 flex-wrap text-[10px] font-semibold">
+                  <label class="flex items-center gap-1 bg-slate-800 px-2 py-0.5 rounded cursor-pointer"><input id="simChkPlanes" type="checkbox" checked onchange="PPCG1Sim3D.toggleLayer('planes', this.checked)" class="accent-amber-400">MP</label>
+                  <label class="flex items-center gap-1 bg-slate-800 px-2 py-0.5 rounded cursor-pointer"><input id="simChkObj" type="checkbox" onchange="PPCG1Sim3D.toggleLayer('object', this.checked)" class="accent-amber-400">Vật thể</label>
+                  <label class="flex items-center gap-1 bg-slate-800 px-2 py-0.5 rounded cursor-pointer"><input id="simChkDirs" type="checkbox" onchange="PPCG1Sim3D.toggleLayer('dirs', this.checked)" class="accent-amber-400">Hướng</label>
+                  <label class="flex items-center gap-1 bg-slate-800 px-2 py-0.5 rounded cursor-pointer"><input id="simChkRays" type="checkbox" onchange="PPCG1Sim3D.toggleLayer('rays', this.checked)" class="accent-amber-400">Tia</label>
+                  <label class="flex items-center gap-1 bg-slate-800 px-2 py-0.5 rounded cursor-pointer"><input id="simChkProjs" type="checkbox" onchange="PPCG1Sim3D.toggleLayer('projs', this.checked)" class="accent-amber-400">Hình chiếu</label>
+                  <label class="flex items-center gap-1 bg-slate-800 px-2 py-0.5 rounded cursor-pointer"><input id="simChkGuides" type="checkbox" onchange="PPCG1Sim3D.toggleLayer('guides', this.checked)" class="accent-amber-400">Gióng 45°</label>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Cột phải: Thẻ tóm tắt kiến thức đồng bộ theo từng bước 3D -->
+          <div class="lg:col-span-4 flex flex-col gap-2.5 justify-between">
+            <div id="s1Card0" onclick="selectScene1Step(0)" class="cursor-pointer bg-white rounded-2xl border-2 p-3 transition shadow-sm">
+              <div class="text-xs font-black text-pink-700 uppercase">1. Hệ thống 3 mặt phẳng (H.9.2)</div>
+              <p class="text-xs text-slate-700 mt-0.5"><b>P<sub>1</sub> (Hồng)</b> &perp; <b>P<sub>2</sub> (Xanh)</b> &perp; <b>P<sub>3</sub> (Vàng)</b> tại gốc O theo trục Ox, Oy, Oz.</p>
+            </div>
+            <div id="s1Card1" onclick="selectScene1Step(1)" class="cursor-pointer bg-navy-900 text-white rounded-2xl border-2 p-3 transition shadow">
+              <div class="text-xs font-black text-amber-400 uppercase mb-1">2. Đặt vật thể &ndash; Nguyên tắc vàng</div>
+              <div class="flex items-center justify-between text-[11px] font-bold bg-slate-800 p-2 rounded-xl">
+                <span>Người nhìn</span><span class="text-amber-400">&rarr;</span>
+                <span class="bg-amber-400 text-navy-950 px-2 py-0.5 rounded font-black">VẬT THỂ</span>
+                <span class="text-amber-400">&rarr;</span><span>MP chiếu</span>
+              </div>
+            </div>
+            <div id="s1Card2" onclick="selectScene1Step(2)" class="cursor-pointer bg-white rounded-2xl border-2 p-3 transition shadow-sm">
+              <div class="text-xs font-black text-blue-700 uppercase">3. Ba hướng chiếu &rarr; Tia &rarr; A, B, C (H.9.3)</div>
+              <p class="text-xs text-slate-700 mt-0.5">&bull; Từ trước &rarr; <b>HC đứng A</b> (P<sub>1</sub>)<br>&bull; Từ trên &rarr; <b>HC bằng B</b> (P<sub>2</sub>)<br>&bull; Từ trái &rarr; <b>HC cạnh C</b> (P<sub>3</sub>, có <b class="text-red-600">nét đứt khuất</b>)</p>
+            </div>
+            <div id="s1Card3" onclick="selectScene1Step(6)" class="cursor-pointer bg-emerald-50 rounded-2xl border-2 p-3 transition shadow-sm">
+              <div class="text-xs font-black text-emerald-800 uppercase">4. Quay mở 90&deg; &rarr; Bản vẽ phẳng (H.9.4&ndash;9.6)</div>
+              <p class="text-xs text-emerald-950 font-semibold mt-0.5">&bull; <b>HC bằng (B)</b> đặt ngay <b>DƯỚI</b> HC đứng (A).<br>&bull; <b>HC cạnh (C)</b> đặt ngay <b>BÊN PHẢI</b> HC đứng (A) &amp; gióng qua đường <b>45&deg;</b>.</p>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    /** Phân cảnh 2: Hình 9.6 – 3 quy tắc gióng kích thước */
+    function renderScene2(cue) {
+      return `
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 max-w-6xl mx-auto">
+          <div class="lg:col-span-7 bg-white rounded-2xl border-2 border-slate-200 p-4 shadow-md flex items-center justify-center">
+            <svg viewBox="0 0 420 315" class="w-full max-w-lg h-auto">
+              <line x1="20" y1="155" x2="400" y2="155" stroke="#0F172A" stroke-width="2"/>
+              <line x1="200" y1="15" x2="200" y2="300" stroke="#0F172A" stroke-width="2"/>
+              <text x="26" y="149" class="svg-dim-txt">x</text><text x="187" y="28" class="svg-dim-txt">z</text><text x="206" y="149" class="svg-dim-txt">O</text>
+              <line x1="200" y1="155" x2="340" y2="295" stroke="#DC2626" stroke-width="2.2"/>
+              <text x="210" y="216" class="font-mono font-bold text-xs" fill="#DC2626">45&deg;</text>
+              <g transform="translate(65, 40)">
+                <path d="M 0,0 L 42,0 L 42,60 L 82,60 L 82,88 L 0,88 Z" class="svg-thick" fill="#EFF6FF"/>
+                <line x1="0" y1="24" x2="42" y2="24" class="svg-thick"/>
+                <text x="4" y="-8" class="font-extrabold text-sm" fill="#1E3A5F">D1</text>
+                <text x="-38" y="48" class="font-bold text-xs" fill="#16A34A">Cao</text>
+                <text x="28" y="106" class="font-bold text-xs" fill="#2563EB">Dài</text>
+              </g>
+              <g transform="translate(65, 195)">
+                <rect x="0" y="0" width="82" height="80" class="svg-thick" fill="#EFF6FF"/>
+                <line x1="42" y1="0" x2="42" y2="80" class="svg-thick"/><line x1="0" y1="54" x2="42" y2="54" class="svg-thick"/>
+                <text x="12" y="34" class="font-extrabold text-sm" fill="#1E3A5F">D2</text>
+                <text x="-44" y="44" class="font-bold text-xs" fill="#DC2626">Rộng</text>
+              </g>
+              <g transform="translate(240, 40)">
+                <path d="M 0,0 L 56,0 L 80,24 L 80,88 L 0,88 Z" class="svg-thick" fill="#FEFCE8"/>
+                <line x1="0" y1="60" x2="80" y2="60" class="svg-hidden"/>
+                <text x="58" y="-8" class="font-extrabold text-sm" fill="#1E3A5F">D3</text>
+                <text x="-18" y="48" class="font-mono font-extrabold text-sm" fill="#16A34A">n</text>
+                <text x="34" y="106" class="font-mono font-extrabold text-sm" fill="#DC2626">m</text>
+              </g>
+              <g opacity="${cue === 2 ? 0.35 : 1}">
+                <line x1="65" y1="128" x2="65" y2="195" class="svg-proj-blue" style="stroke-width:2.5;"/>
+                <line x1="147" y1="128" x2="147" y2="195" class="svg-proj-blue" style="stroke-width:2.5;"/>
+                <line x1="107" y1="40" x2="240" y2="40" class="svg-proj-green" style="stroke-width:2.5;"/>
+                <line x1="147" y1="128" x2="240" y2="128" class="svg-proj-green" style="stroke-width:2.5;"/>
+              </g>
+              <g opacity="${cue === 1 ? 0.3 : 1}">
+                <polyline points="147,195 240,195 240,128" class="svg-proj-red" style="stroke-width:2.6;"/>
+                <polyline points="147,275 320,275 320,128" class="svg-proj-red" style="stroke-width:2.6;"/>
+                <circle cx="240" cy="195" r="4" fill="#DC2626"/><circle cx="320" cy="275" r="4" fill="#DC2626"/>
+              </g>
+            </svg>
+          </div>
+          <div class="lg:col-span-5 flex flex-col justify-center gap-3">
+            <div class="p-4 rounded-2xl bg-blue-50 border-2 ${cue === 1 ? 'border-blue-500 ring-2 ring-blue-100' : 'border-blue-200'}">
+              <div class="font-extrabold text-blue-800 text-sm">1. Gióng thẳng đứng &rarr; Cùng CHIỀU DÀI</div>
+              <p class="text-xs sm:text-sm text-slate-700 mt-1">Hình chiếu đứng (D<sub>1</sub>) và Hình chiếu bằng (D<sub>2</sub>) thẳng hàng dọc với nhau.</p>
+            </div>
+            <div class="p-4 rounded-2xl bg-emerald-50 border-2 ${cue === 1 ? 'border-emerald-500 ring-2 ring-emerald-100' : 'border-emerald-200'}">
+              <div class="font-extrabold text-emerald-800 text-sm">2. Gióng nằm ngang &rarr; Cùng CHIỀU CAO (<i>n</i> = Cao)</div>
+              <p class="text-xs sm:text-sm text-slate-700 mt-1">Kẻ 2 đường gióng ngang từ đỉnh và đáy D<sub>1</sub> sang phải để xác định <b><i>n</i></b> của D<sub>3</sub>.</p>
+            </div>
+            <div class="p-4 rounded-2xl bg-red-50 border-2 ${cue === 2 ? 'border-red-500 ring-2 ring-red-100' : 'border-red-200'}">
+              <div class="font-extrabold text-red-800 text-sm">3. Gióng qua đường 45&deg; &rarr; Cùng CHIỀU RỘNG (<i>m</i> = Rộng)</div>
+              <p class="text-xs sm:text-sm text-slate-700 mt-1">Kẻ ngang từ D<sub>2</sub> chạm đường phân giác <b>45&deg;</b> rồi gióng thẳng đứng lên &rarr; ra <b><i>m</i></b> của D<sub>3</sub>.</p>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    /** Phân cảnh 3: PPCG3 & Đối chiếu PPCG1 vs PPCG3 */
+    function renderScene3(cue) {
+      return `
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 max-w-6xl mx-auto">
+          <div class="lg:col-span-5 bg-white rounded-2xl border-2 border-slate-200 p-4 shadow-md flex flex-col items-center justify-center">
+            <div class="text-xs font-extrabold text-navy-800 uppercase mb-2">Hình 9.8: Bố trí 3 hình chiếu theo PPCG3</div>
+            <svg viewBox="0 0 320 255" class="w-full max-w-xs h-auto">
+              <rect x="155" y="10" width="145" height="112" fill="#E0F2FE" stroke="#1E293B" stroke-width="2"/>
+              <text x="163" y="27" class="font-bold text-xs" fill="#075985">P2: HC Bằng (B) &ndash; TRÊN</text>
+              <rect x="195" y="40" width="65" height="60" class="svg-thick" fill="#7DD3FC" fill-opacity="0.4"/>
+              <line x1="230" y1="40" x2="230" y2="100" class="svg-thick"/><line x1="195" y1="80" x2="230" y2="80" class="svg-thick"/>
+
+              <rect x="10" y="122" width="145" height="112" fill="#FEF9C3" stroke="#1E293B" stroke-width="2"/>
+              <text x="16" y="139" class="font-bold text-xs" fill="#854D0E">P3: HC Cạnh (C) &ndash; TRÁI</text>
+              <path d="M 45,156 L 90,156 L 110,176 L 110,220 L 45,220 Z" class="svg-thick" fill="#FDE047" fill-opacity="0.4"/>
+              <line x1="45" y1="200" x2="110" y2="200" class="svg-hidden"/>
+
+              <rect x="155" y="122" width="145" height="112" fill="#FCE7F3" stroke="#1E293B" stroke-width="2"/>
+              <text x="163" y="139" class="font-bold text-xs" fill="#9D174D">P1: HC Đứng (A)</text>
+              <path d="M 195,156 L 230,156 L 230,200 L 260,200 L 260,220 L 195,220 Z" class="svg-thick" fill="#F9A8D4" fill-opacity="0.4"/>
+              <line x1="195" y1="176" x2="230" y2="176" class="svg-thick"/>
+
+              <line x1="195" y1="100" x2="195" y2="156" class="svg-proj-blue"/><line x1="260" y1="100" x2="260" y2="200" class="svg-proj-blue"/>
+              <line x1="110" y1="156" x2="195" y2="156" class="svg-proj-green"/><line x1="110" y1="220" x2="195" y2="220" class="svg-proj-green"/>
+            </svg>
+          </div>
+          <div class="lg:col-span-7 flex flex-col justify-center gap-4">
+            <div class="bg-white rounded-2xl border-2 border-navy-800/20 shadow-md overflow-hidden">
+              <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                <thead>
+                  <tr class="bg-navy-900 text-white">
+                    <th class="p-3 border-r border-slate-700">Tiêu chí</th>
+                    <th class="p-3 border-r border-slate-700 text-amber-300">PPCG1 (Góc thứ nhất)</th>
+                    <th class="p-3 text-sky-300">PPCG3 (Góc thứ ba)</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-200 font-medium">
+                  <tr class="${cue === 0 ? 'bg-amber-50' : ''}">
+                    <td class="p-3 font-extrabold bg-slate-50 border-r">Thứ tự vị trí</td>
+                    <td class="p-3 border-r">Người nhìn &rarr; <b>Vật thể</b> &rarr; MP</td>
+                    <td class="p-3">Người nhìn &rarr; <b>MP trong suốt</b> &rarr; Vật thể</td>
+                  </tr>
+                  <tr class="${cue === 1 ? 'bg-sky-50' : ''}">
+                    <td class="p-3 font-extrabold bg-slate-50 border-r">HC Bằng (B)</td>
+                    <td class="p-3 border-r font-bold text-amber-700">Nằm DƯỚI HC đứng (A)</td>
+                    <td class="p-3 font-bold text-blue-700">Nằm TRÊN HC đứng (A)</td>
+                  </tr>
+                  <tr class="${cue === 1 ? 'bg-sky-50' : ''}">
+                    <td class="p-3 font-extrabold bg-slate-50 border-r">HC Cạnh (C)</td>
+                    <td class="p-3 border-r font-bold text-amber-700">Nằm BÊN PHẢI HC đứng (A)</td>
+                    <td class="p-3 font-bold text-blue-700">Nằm BÊN TRÁI HC đứng (A)</td>
+                  </tr>
+                  <tr class="${cue === 2 ? 'bg-emerald-50' : ''}">
+                    <td class="p-3 font-extrabold bg-slate-50 border-r">Áp dụng</td>
+                    <td class="p-3 border-r font-bold text-emerald-700">Việt Nam (TCVN), châu Âu</td>
+                    <td class="p-3">Mĩ, Nhật Bản, Canada...</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="bg-amber-50 border-2 border-amber-400 rounded-xl p-3 text-xs sm:text-sm font-bold text-amber-950">
+              &#128204; Ghi nhớ: Trong toàn bộ chương trình Công nghệ 10, chúng ta thống nhất sử dụng <b>PPCG1</b>!
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    /** Phân cảnh 4: Quiz Chặng 1 (3 câu – 50 điểm) & Phiếu tự học số 1 */
+    function renderScene4() {
+      return `
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 max-w-6xl mx-auto">
+          <div class="lg:col-span-7 space-y-3.5">
+            <div class="flex items-center justify-between">
+              <h2 class="font-black text-navy-900 text-base uppercase">&#9989; Kiểm tra nhanh Video 1 (50 điểm)</h2>
+              <span class="text-xs font-bold text-slate-500">Chọn đáp án để chấm điểm tự động</span>
+            </div>
+            ${renderQuizCard('q1')}
+            ${renderQuizCard('q2')}
+            ${renderQuizCard('q3')}
+          </div>
+          <div class="lg:col-span-5 bg-white rounded-2xl border-2 border-navy-800/25 p-4 sm:p-5 shadow-md space-y-3 self-start">
+            <div class="border-b pb-2">
+              <div class="text-xs font-black text-amber-600 uppercase">Phiếu tự học ở nhà số 1 (Trước Tiết 1)</div>
+              <p class="text-xs text-slate-500">Điền nhanh để dùng thảo luận nhóm ở Tiết 1 (tự động lưu)</p>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="text-[11px] font-bold text-slate-600">Họ và tên HS</label>
+                <input type="text" value="${escapeAttr(state.studentName)}" oninput="saveField('studentName', this.value)" placeholder="Nguyễn Văn A..."
+                  class="w-full mt-0.5 px-2.5 py-1.5 border rounded-lg text-xs font-semibold focus:border-navy-800 focus:outline-none">
+              </div>
+              <div>
+                <label class="text-[11px] font-bold text-slate-600">Lớp</label>
+                <input type="text" value="${escapeAttr(state.studentClass)}" oninput="saveField('studentClass', this.value)" placeholder="10A..."
+                  class="w-full mt-0.5 px-2.5 py-1.5 border rounded-lg text-xs font-semibold focus:border-navy-800 focus:outline-none">
+              </div>
+            </div>
+            <div>
+              <label class="text-[11px] font-bold text-navy-900">1. Trình tự đúng của 3 đoạn a, b, c (Khám phá tr. 53):</label>
+              <input type="text" value="${escapeAttr(state.ws1Order)}" oninput="saveField('ws1Order', this.value)" placeholder="Ví dụ: a → c → b"
+                class="w-full mt-1 px-3 py-1.5 border rounded-lg text-xs font-medium focus:border-navy-800 focus:outline-none">
+            </div>
+            <div>
+              <label class="text-[11px] font-bold text-navy-900">2. Mối quan hệ vị trí Người quan sát – Vật thể – MP P1 (PPCG1):</label>
+              <textarea rows="2" oninput="saveField('ws1Pos', this.value)" placeholder="Ghi ngắn gọn vị trí vật thể..."
+                class="w-full mt-1 px-3 py-1.5 border rounded-lg text-xs font-medium focus:border-navy-800 focus:outline-none">${escapeHtml(state.ws1Pos)}</textarea>
+            </div>
+            <div>
+              <label class="text-[11px] font-bold text-navy-900">3. Điểm khác nhau lớn nhất giữa PPCG1 và PPCG3:</label>
+              <textarea rows="2" oninput="saveField('ws1Diff', this.value)" placeholder="Vị trí mặt phẳng, vị trí B và C..."
+                class="w-full mt-1 px-3 py-1.5 border rounded-lg text-xs font-medium focus:border-navy-800 focus:outline-none">${escapeHtml(state.ws1Diff)}</textarea>
+            </div>
+            <button onclick="nextScene()" class="w-full py-2.5 rounded-xl bg-navy-800 hover:bg-navy-700 text-white font-extrabold text-xs shadow transition">
+              Chuyển sang Video 2 (Trước Tiết 2) &rarr;
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    /** Phân cảnh 5: Video 2 – Bước 1 Phân tích 3 khối Giá đỡ */
+    function renderScene5(cue) {
+      const exploded = cue >= 1;
+      return `
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 max-w-6xl mx-auto">
+          <div class="lg:col-span-6 bg-white rounded-2xl border-2 border-slate-200 p-4 shadow-md flex flex-col items-center justify-center">
+            <div class="w-full flex justify-between items-center mb-1">
+              <span class="text-xs font-extrabold text-navy-800">Hình 9.10 &ndash; 9.11: Giá đỡ (78 &times; 36 &times; 66 mm)</span>
+              <button onclick="toggleExplodeDemo()" class="text-xs font-bold bg-amber-500 hover:bg-amber-600 text-white px-2.5 py-1 rounded-lg shadow">Tách / Ghép 3 khối</button>
+            </div>
+            <svg viewBox="0 0 380 265" class="w-full max-w-md h-auto">
+              <g id="sc5B1" style="transition:transform 0.5s; transform:${exploded ? 'translate(-12px,-8px)' : 'none'};">
+                <polygon points="85,180 230,225 280,190 280,65 250,55 200,90 200,145 135,125 85,155" fill="#CBD5E1" stroke="#0F172A" stroke-width="2.2"/>
+                <polygon points="85,155 200,190 200,145 135,125" fill="#E2E8F0" stroke="#0F172A" stroke-width="2"/>
+                <polygon points="200,90 250,55 280,65 230,100" fill="#F1F5F9" stroke="#0F172A" stroke-width="2"/>
+                <polygon points="200,90 230,100 230,225 200,215" fill="#94A3B8" stroke="#0F172A" stroke-width="2"/>
+                <polygon points="85,155 200,190 200,215 85,180" fill="#94A3B8" stroke="#0F172A" stroke-width="2"/>
+                <text x="118" y="160" class="font-black text-sm" fill="#1E3A5F">(1)</text>
+              </g>
+              <g id="sc5B2" style="transition:transform 0.5s; transform:${exploded ? 'translate(-26px,22px)' : 'none'};">
+                <polygon points="105,168 135,178 152,166 122,156" fill="#D97706" stroke="#0F172A" stroke-width="1.8"/>
+                <polygon points="105,168 135,178 135,202 105,192" fill="#B45309" stroke="#0F172A" stroke-width="1.8"/>
+                <text x="112" y="191" class="font-black text-xs" fill="#FFFFFF">(2)</text>
+              </g>
+              <g id="sc5B3" style="transition:transform 0.5s; transform:${exploded ? 'translate(32px,-18px)' : 'none'};">
+                <ellipse cx="255" cy="115" rx="14" ry="20" fill="#16A34A" stroke="#0F172A" stroke-width="2"/>
+                <text x="247" y="120" class="font-black text-xs" fill="#FFFFFF">(3)</text>
+              </g>
+              <text x="175" y="252" class="font-bold text-xs" fill="#DC2626">&#8598; Từ trước (Mặt chữ L)</text>
+              <text x="12" y="218" class="font-bold text-xs" fill="#DC2626">Từ trái &#8599;</text>
+              <text x="145" y="26" class="font-bold text-xs" fill="#DC2626">Từ trên &darr;</text>
+            </svg>
+          </div>
+          <div class="lg:col-span-6 flex flex-col justify-center gap-3">
+            <div class="bg-white rounded-2xl border-l-4 border-slate-600 p-3.5 shadow-sm">
+              <div class="font-extrabold text-navy-900 text-sm">Khối (1): Khối dạng chữ L</div>
+              <p class="text-xs sm:text-sm text-slate-600">Đế ngang cao <b>24 mm</b>, dài <b>78 mm</b>; thành đứng dày <b>18 mm</b>, cao <b>66 mm</b>, rộng <b>36 mm</b>.</p>
+            </div>
+            <div class="bg-white rounded-2xl border-l-4 border-amber-600 p-3.5 shadow-sm">
+              <div class="font-extrabold text-amber-800 text-sm">Khối (2): Rãnh hình hộp chữ nhật</div>
+              <p class="text-xs sm:text-sm text-slate-600">Khoét ở chính giữa đầu trái đế: rộng <b>12 mm</b>, sâu <b>18 mm</b>, cao suốt đế <b>24 mm</b>.</p>
+            </div>
+            <div class="bg-white rounded-2xl border-l-4 border-emerald-600 p-3.5 shadow-sm">
+              <div class="font-extrabold text-emerald-800 text-sm">Khối (3): Lỗ hình trụ Ø24 mm</div>
+              <p class="text-xs sm:text-sm text-slate-600">Khoét xuyên ngang thành đứng: tâm cách đỉnh <b>18 mm</b> (tức cách đáy <b>48 mm</b>).</p>
+            </div>
+            <div class="bg-navy-900 text-white rounded-2xl p-3.5 shadow">
+              <div class="text-xs font-extrabold text-amber-400 uppercase">Vì sao chọn mặt chữ L làm hướng chiếu từ trước?</div>
+              <p class="text-xs sm:text-sm text-slate-200 mt-1">Thể hiện rõ nhất đặc trưng hình dáng của Giá đỡ và hạn chế tối đa nét khuất trên bản vẽ.</p>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    /** Phân cảnh 6: Bước 2 – Khung bao nét mảnh & đường 45° */
+    function renderScene6(cue) {
+      return `
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 max-w-6xl mx-auto">
+          <div class="lg:col-span-7 bg-white rounded-2xl border-2 border-slate-200 p-4 shadow-md flex items-center justify-center">
+            <svg viewBox="0 0 400 295" class="w-full max-w-lg h-auto">
+              <rect x="50" y="30" width="156" height="132" class="svg-thin" style="stroke:#1E3A5F; stroke-width:1.6;" fill="#F8FAFC"/>
+              <text x="115" y="22" class="svg-dim-txt">78</text><text x="24" y="100" class="svg-dim-txt">66</text>
+              <text x="86" y="100" class="font-bold text-xs" fill="#64748B">HC Đứng (78&times;66)</text>
+
+              <line x1="50" y1="162" x2="50" y2="204" class="svg-proj-red"/><line x1="206" y1="162" x2="206" y2="204" class="svg-proj-red"/>
+              <rect x="50" y="204" width="156" height="72" class="svg-thin" style="stroke:#1E3A5F; stroke-width:1.6;" fill="#F8FAFC"/>
+              <text x="24" y="244" class="svg-dim-txt">36</text>
+              <text x="86" y="244" class="font-bold text-xs" fill="#64748B">HC Bằng (78&times;36)</text>
+
+              <g opacity="${cue >= 1 ? 1 : 0.35}" style="transition:opacity 0.4s;">
+                <line x1="206" y1="30" x2="278" y2="30" class="svg-proj-red"/><line x1="206" y1="162" x2="278" y2="162" class="svg-proj-red"/>
+                <polyline points="206,204 278,204 278,162" class="svg-proj-red"/><polyline points="206,276 350,276 350,162" class="svg-proj-red"/>
+                <line x1="278" y1="204" x2="350" y2="276" stroke="#DC2626" stroke-width="2.4"/>
+                <text x="285" y="264" class="font-mono font-bold text-xs" fill="#DC2626">45&deg;</text>
+                <rect x="278" y="30" width="72" height="132" class="svg-thin" style="stroke:#1E3A5F; stroke-width:1.6;" fill="#FEFCE8"/>
+                <text x="284" y="100" class="font-bold text-xs" fill="#64748B">HC Cạnh</text>
+              </g>
+            </svg>
+          </div>
+          <div class="lg:col-span-5 flex flex-col justify-center gap-4">
+            <div class="bg-white rounded-2xl border-2 border-navy-800/20 p-5 shadow-sm space-y-2.5 text-sm">
+              <div class="font-extrabold text-navy-900 uppercase border-b pb-1.5">Thao tác chuẩn Bước 2 (Hình 9.12)</div>
+              <p>&bull; Dùng bút chì cứng <b>2H/HB</b> vẽ <b>nét liền mảnh (~0,25 mm)</b> thật nhẹ tay.</p>
+              <p>&bull; Vẽ HC đứng (<span class="font-mono font-bold">78&times;66</span>), gióng xuống vẽ HC bằng (<span class="font-mono font-bold">78&times;36</span>).</p>
+              <p>&bull; Kẻ đường phân giác <b>45&deg;</b> rồi gióng sang dựng HC cạnh (<span class="font-mono font-bold">36&times;66</span>).</p>
+            </div>
+            <div class="bg-emerald-50 border-2 border-emerald-400 rounded-2xl p-4 text-xs sm:text-sm text-emerald-950 font-medium">
+              <b>&#128161; Mẹo kĩ thuật không lệch kích thước:</b> Giữ cố định 1 thước thẳng theo mép khung bản vẽ, rồi trượt <b>ê ke 45&deg;</b> tựa sát cạnh thước để kẻ đường 45&deg; và các đường gióng vuông góc.
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    /** Phân cảnh 7: Bước 3 – Rãnh hộp & Lỗ trụ Ø24 */
+    function renderScene7(cue) {
+      const showHole = cue >= 2;
+      return `
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 max-w-6xl mx-auto">
+          <div class="lg:col-span-7 bg-white rounded-2xl border-2 border-slate-200 p-4 shadow-md flex flex-col items-center justify-center">
+            <div class="w-full flex justify-between items-center mb-1">
+              <span class="text-xs font-extrabold text-navy-800">Hình 9.14 &ndash; 9.15: Rãnh hộp &amp; Lỗ trụ Ø24 mm</span>
+              <button onclick="document.getElementById('sc7HoleLayer').classList.toggle('hidden')" class="text-xs font-bold bg-emerald-600 text-white px-2.5 py-1 rounded-lg shadow">Bật/Tắt Lỗ trụ Ø24</button>
+            </div>
+            <svg viewBox="0 0 400 295" class="w-full max-w-lg h-auto">
+              <path d="M 50,114 L 170,114 L 170,30 L 206,30 L 206,162 L 50,162 Z" class="svg-thick" fill="#E2E8F0"/>
+              <rect x="50" y="204" width="156" height="72" class="svg-thick" fill="#E2E8F0"/>
+              <line x1="170" y1="204" x2="170" y2="276" class="svg-thick"/>
+              <rect x="278" y="30" width="72" height="132" class="svg-thick" fill="#E2E8F0"/>
+              <line x1="278" y1="114" x2="350" y2="114" class="svg-thick"/>
+
+              <!-- Rãnh hộp 18x12 -->
+              <rect x="50" y="228" width="36" height="24" fill="#D97706" fill-opacity="0.7" stroke="#0F172A" stroke-width="2"/>
+              <rect x="50" y="114" width="36" height="48" fill="#D97706" fill-opacity="0.25"/>
+              <line x1="86" y1="114" x2="86" y2="162" stroke="#DC2626" stroke-width="2.5" stroke-dasharray="6 3"/>
+              <rect x="302" y="114" width="24" height="48" fill="#D97706" fill-opacity="0.7" stroke="#0F172A" stroke-width="2.2"/>
+              <line x1="86" y1="228" x2="86" y2="162" class="svg-proj-red"/>
+
+              <!-- Lỗ trụ Ø24 -->
+              <g id="sc7HoleLayer" class="${showHole ? '' : 'hidden'}">
+                <circle cx="314" cy="66" r="24" fill="#16A34A" fill-opacity="0.65" stroke="#0F172A" stroke-width="2.4"/>
+                <line x1="284" y1="66" x2="344" y2="66" class="svg-center"/><line x1="314" y1="36" x2="314" y2="96" class="svg-center"/>
+                <text x="348" y="50" class="svg-dim-txt" fill="#15803D">Ø24</text>
+
+                <rect x="170" y="42" width="36" height="48" fill="#16A34A" fill-opacity="0.3"/>
+                <line x1="170" y1="42" x2="206" y2="42" class="svg-hidden"/><line x1="170" y1="90" x2="206" y2="90" class="svg-hidden"/>
+                <line x1="162" y1="66" x2="214" y2="66" class="svg-center"/>
+
+                <rect x="170" y="216" width="36" height="48" fill="#16A34A" fill-opacity="0.3"/>
+                <line x1="170" y1="216" x2="206" y2="216" class="svg-hidden"/><line x1="170" y1="264" x2="206" y2="264" class="svg-hidden"/>
+                <line x1="162" y1="240" x2="214" y2="240" class="svg-center"/>
+
+                <line x1="206" y1="42" x2="314" y2="42" class="svg-proj-red"/><line x1="206" y1="90" x2="314" y2="90" class="svg-proj-red"/>
+                <line x1="170" y1="90" x2="170" y2="216" class="svg-proj-red"/><line x1="206" y1="90" x2="206" y2="216" class="svg-proj-red"/>
+              </g>
+            </svg>
+          </div>
+          <div class="lg:col-span-5 flex flex-col justify-center gap-3.5">
+            <div class="bg-amber-50 border-2 ${cue === 1 ? 'border-amber-500 ring-2 ring-amber-100' : 'border-amber-200'} rounded-2xl p-4">
+              <div class="text-xs font-black text-amber-800 uppercase mb-1">1. Giải mã rãnh hộp 18&times;12 mm</div>
+              <p class="text-xs sm:text-sm text-slate-800">&bull; <b>HC đứng:</b> Mép sâu 18 mm bị thành đế che khuất &rarr; vẽ <b class="text-red-700">nét đứt mảnh</b>.<br>&bull; <b>HC cạnh:</b> Nhìn thẳng vào miệng rãnh &rarr; vẽ <b>nét liền đậm</b>.</p>
+            </div>
+            <div class="bg-emerald-50 border-2 ${cue === 2 ? 'border-emerald-500 ring-2 ring-emerald-100' : 'border-emerald-200'} rounded-2xl p-4">
+              <div class="text-xs font-black text-emerald-800 uppercase mb-1">&#9733; 2. Quy luật vàng về lỗ trụ Ø24 mm</div>
+              <p class="text-xs sm:text-sm text-slate-800">&bull; <b>HC cạnh (dọc trục):</b> Hiện đúng là <b>đường tròn Ø24</b> + đường tâm chữ thập.<br>&bull; <b>HC đứng &amp; HC bằng (vuông góc trục):</b> Hiện thành <b>2 đường nét đứt mảnh song song</b> cách nhau 24 mm + đường tâm ở giữa.</p>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    /** Phân cảnh 8: Bước 4 – Hoàn thiện Hình 9.16 & 4 lỗi cần tránh */
+    function renderScene8() {
+      return `
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 max-w-6xl mx-auto">
+          <div class="lg:col-span-6 bg-white rounded-2xl border-2 border-slate-200 p-4 shadow-md flex items-center justify-center">
+            <svg viewBox="0 0 420 315" class="w-full max-w-md h-auto">
+              <path d="M 65,122 L 185,122 L 185,38 L 221,38 L 221,170 L 65,170 Z" class="svg-thick"/>
+              <path d="M 65,215 L 221,215 L 221,287 L 65,287 L 65,263 L 101,263 L 101,239 L 65,239 Z" class="svg-thick"/>
+              <line x1="185" y1="215" x2="185" y2="287" class="svg-thick"/>
+              <rect x="295" y="38" width="72" height="132" class="svg-thick"/>
+              <line x1="295" y1="122" x2="367" y2="122" class="svg-thick"/>
+              <line x1="319" y1="122" x2="319" y2="170" class="svg-thick"/><line x1="343" y1="122" x2="343" y2="170" class="svg-thick"/>
+              <circle cx="331" cy="74" r="24" class="svg-thick"/>
+              <line x1="101" y1="122" x2="101" y2="170" class="svg-hidden"/>
+              <line x1="185" y1="50" x2="221" y2="50" class="svg-hidden"/><line x1="185" y1="98" x2="221" y2="98" class="svg-hidden"/><line x1="178" y1="74" x2="228" y2="74" class="svg-center"/>
+              <line x1="185" y1="227" x2="221" y2="227" class="svg-hidden"/><line x1="185" y1="275" x2="221" y2="275" class="svg-hidden"/><line x1="178" y1="251" x2="228" y2="251" class="svg-center"/>
+              <line x1="300" y1="74" x2="362" y2="74" class="svg-center"/><line x1="331" y1="43" x2="331" y2="105" class="svg-center"/>
+              <!-- Kích thước chuẩn Hình 9.16 -->
+              <line x1="185" y1="38" x2="185" y2="16" class="svg-dim"/><line x1="221" y1="38" x2="221" y2="16" class="svg-dim"/><line x1="185" y1="22" x2="221" y2="22" class="svg-dim"/><text x="195" y="18" class="svg-dim-txt">18</text>
+              <line x1="65" y1="122" x2="36" y2="122" class="svg-dim"/><line x1="65" y1="170" x2="36" y2="170" class="svg-dim"/><line x1="42" y1="122" x2="42" y2="170" class="svg-dim"/><text x="22" y="150" class="svg-dim-txt">24</text>
+              <line x1="65" y1="170" x2="65" y2="196" class="svg-dim"/><line x1="221" y1="170" x2="221" y2="196" class="svg-dim"/><line x1="65" y1="190" x2="221" y2="190" class="svg-dim"/><text x="135" y="187" class="svg-dim-txt">78</text>
+              <line x1="221" y1="38" x2="270" y2="38" class="svg-dim"/><line x1="221" y1="170" x2="270" y2="170" class="svg-dim"/><line x1="228" y1="74" x2="250" y2="74" class="svg-dim"/>
+              <line x1="244" y1="74" x2="244" y2="170" class="svg-dim"/><line x1="264" y1="38" x2="264" y2="170" class="svg-dim"/>
+              <text x="237" y="130" class="svg-dim-txt" transform="rotate(-90 237 130)">48</text><text x="258" y="112" class="svg-dim-txt" transform="rotate(-90 258 112)">66</text>
+              <line x1="65" y1="239" x2="36" y2="239" class="svg-dim"/><line x1="65" y1="263" x2="36" y2="263" class="svg-dim"/><line x1="42" y1="239" x2="42" y2="263" class="svg-dim"/><text x="22" y="255" class="svg-dim-txt">12</text>
+              <line x1="65" y1="287" x2="65" y2="308" class="svg-dim"/><line x1="101" y1="263" x2="101" y2="308" class="svg-dim"/><line x1="65" y1="303" x2="101" y2="303" class="svg-dim"/><text x="76" y="300" class="svg-dim-txt">18</text>
+              <line x1="221" y1="215" x2="256" y2="215" class="svg-dim"/><line x1="221" y1="287" x2="256" y2="287" class="svg-dim"/><line x1="250" y1="215" x2="250" y2="287" class="svg-dim"/><text x="244" y="258" class="svg-dim-txt" transform="rotate(-90 244 258)">36</text>
+              <line x1="346" y1="56" x2="368" y2="24" class="svg-dim"/><line x1="368" y1="24" x2="405" y2="24" class="svg-dim"/><text x="370" y="20" class="svg-dim-txt">Ø24</text>
+            </svg>
+          </div>
+          <div class="lg:col-span-6 space-y-2.5 flex flex-col justify-center">
+            <h3 class="font-black text-red-700 text-sm uppercase">&#9888; Checklist 4 lỗi cần tránh để đạt 10/10 thực hành</h3>
+            <div class="bg-white border-l-4 border-red-500 rounded-xl p-3 shadow-sm text-xs sm:text-sm"><b>1. Lệch chiều rộng HC cạnh:</b> Luôn dùng ê ke 45&deg; trượt tựa sát thước thẳng cố định.</div>
+            <div class="bg-white border-l-4 border-amber-500 rounded-xl p-3 shadow-sm text-xs sm:text-sm"><b>2. Quên nét khuất:</b> Rà soát từng rãnh, lỗ khoét đủ cả 3 hình chiếu trước khi tẩy đường gióng.</div>
+            <div class="bg-white border-l-4 border-blue-500 rounded-xl p-3 shadow-sm text-xs sm:text-sm"><b>3. Nét đậm/mảnh đều nhau:</b> Tách riêng bút <b>2H/HB (~0,25 mm)</b> và <b>2B (~0,5 mm)</b> tỉ lệ 2:1; đường tâm vượt đường tròn 2&ndash;3 mm.</div>
+            <div class="bg-white border-l-4 border-emerald-500 rounded-xl p-3 shadow-sm text-xs sm:text-sm"><b>4. Sai ghi kích thước:</b> Đủ 3 kích thước bao trước; cách đường bao <b>7&ndash;10 mm</b>; sai số dựng hình &le; &plusmn;1 mm; không ghi trùng lặp.</div>
+          </div>
+        </div>
+      `;
+    }
+
+    /** Phân cảnh 9: Quiz Chặng 2 (3 câu – 50 điểm) + Phiếu tự học số 2 + Gửi điểm K12Online */
+    function renderScene9() {
+      const score = calcTotalScore();
+      return `
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 max-w-6xl mx-auto">
+          <div class="lg:col-span-7 space-y-3.5">
+            <div class="flex items-center justify-between">
+              <h2 class="font-black text-navy-900 text-base uppercase">&#9989; Kiểm tra nhanh Video 2 (50 điểm)</h2>
+              <span class="font-mono text-xs font-black text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-lg border border-emerald-200">Tổng điểm hiện tại: ${score}/100</span>
+            </div>
+            ${renderQuizCard('q4')}
+            ${renderQuizCard('q5')}
+            ${renderQuizCard('q6')}
+          </div>
+          <div class="lg:col-span-5 bg-white rounded-2xl border-2 border-navy-800/25 p-4 sm:p-5 shadow-md space-y-3 self-start">
+            <div class="border-b pb-2">
+              <div class="text-xs font-black text-emerald-700 uppercase">Phiếu tự học ở nhà số 2 (Trước Tiết 2)</div>
+              <p class="text-xs text-slate-500">Ghi câu hỏi khó hiểu để Cô giải đáp trực tiếp ở đầu Tiết 2</p>
+            </div>
+            <div>
+              <label class="text-[11px] font-bold text-navy-900">1. Kể tên 3 khối đơn giản tạo nên vật thể Giá đỡ (H.9.11):</label>
+              <textarea rows="2" oninput="saveField('ws2Blocks', this.value)" placeholder="1) Khối chữ L; 2) Rãnh hộp...; 3) Lỗ trụ..."
+                class="w-full mt-1 px-3 py-1.5 border rounded-lg text-xs font-medium focus:border-navy-800 focus:outline-none">${escapeHtml(state.ws2Blocks)}</textarea>
+            </div>
+            <div>
+              <label class="text-[11px] font-bold text-red-700">2. Ghi ít nhất 01 vị trí còn băn khoăn / khó hiểu (bắt buộc):</label>
+              <textarea rows="3" oninput="saveField('ws2Question', this.value)" placeholder="Ví dụ: Em còn phân vân cách kẻ góc 45° hoặc vị trí nét đứt của rãnh..."
+                class="w-full mt-1 px-3 py-1.5 border rounded-lg text-xs font-medium focus:border-navy-800 focus:outline-none">${escapeHtml(state.ws2Question)}</textarea>
+            </div>
+            <div class="bg-amber-50 border border-amber-300 rounded-xl p-2.5 text-[11px] text-amber-950 font-semibold">
+              &#127890; <b>Chuẩn bị mang tới lớp (Tiết 2&ndash;3):</b> Giấy A4 kẻ sẵn khung bản vẽ &amp; khung tên, bút chì 2H/HB &amp; 2B, tẩy trắng, thước thẳng, ê ke 45&deg;, compa.
+            </div>
+            <button onclick="submitLessonToK12()" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs sm:text-sm shadow-lg transition">
+              &#127942; XÁC NHẬN HOÀN THÀNH &amp; GỬI ĐIỂM LÊN K12ONLINE
+            </button>
+            <button onclick="openWorksheetPrintModal()" class="w-full py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-navy-900 font-bold text-xs transition">
+              &#128424; Xem &amp; In trọn bộ Phiếu tự học 1 + 2
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    /** Tạo thẻ câu hỏi trắc nghiệm chấm điểm tự động */
+    function renderQuizCard(qKey) {
+      const q = QUIZZES[qKey];
+      const chosen = state.quizAnswers[qKey];
+      const answered = typeof chosen === 'number';
+      const isRight = answered && chosen === q.correct;
+
+      return `
+        <div class="bg-white rounded-2xl border-2 ${answered ? (isRight ? 'border-emerald-400' : 'border-red-300') : 'border-slate-200'} p-4 shadow-sm">
+          <div class="flex items-start justify-between gap-2 mb-2.5">
+            <p class="text-xs sm:text-sm font-extrabold text-navy-900">${q.question}</p>
+            <span class="shrink-0 font-mono text-[11px] font-black px-2 py-0.5 rounded bg-navy-50 text-navy-800">+${q.pts}đ</span>
+          </div>
+          <div class="space-y-1.5">
+            ${q.options.map((opt, idx) => {
+              let cls = 'bg-slate-50 hover:bg-navy-50 border-slate-200 text-slate-800';
+              if (answered) {
+                if (idx === q.correct) cls = 'bg-emerald-50 border-emerald-500 text-emerald-900 font-bold';
+                else if (idx === chosen && chosen !== q.correct) cls = 'bg-red-50 border-red-400 text-red-800 font-bold';
+              }
+              return `
+                <button onclick="answerQuiz('${qKey}', ${idx})" class="w-full text-left px-3 py-2 rounded-xl border text-xs sm:text-sm transition ${cls}">
+                  ${opt}
+                </button>`;
+            }).join('')}
+          </div>
+          ${answered ? `
+            <div class="mt-2.5 pt-2 border-t text-xs font-semibold ${isRight ? 'text-emerald-700' : 'text-red-700'}">
+              ${isRight ? '&#9989; Chính xác! ' : '&#10060; Chưa đúng. '}${q.explain}
+            </div>` : ''}
+        </div>
+      `;
+    }
+
+    function answerQuiz(qKey, optIdx) {
+      state.quizAnswers[qKey] = optIdx;
+      updateHeaderStats();
+      renderCurrentSceneBody();
+      saveAllProgress();
+      const q = QUIZZES[qKey];
+      showToast(optIdx === q.correct ? `Chính xác! Em được +${q.pts} điểm.` : 'Chưa đúng, em hãy đọc phần giải thích và chọn lại nhé!');
+    }
+
+    function toggleExplodeDemo() {
+      const b1 = document.getElementById('sc5B1');
+      const b2 = document.getElementById('sc5B2');
+      const b3 = document.getElementById('sc5B3');
+      if (!b1) return;
+      const isOff = b1.style.transform === 'none' || !b1.style.transform;
+      b1.style.transform = isOff ? 'translate(-12px,-8px)' : 'none';
+      b2.style.transform = isOff ? 'translate(-26px,22px)' : 'none';
+      b3.style.transform = isOff ? 'translate(32px,-18px)' : 'none';
+    }
+
+    /** Cập nhật thẻ sáng bên phải & nút bước 3D ở Phân cảnh 2 mà không hủy khung WebGL */
+    function updateScene1HighlightCards(cue) {
+      const cardGroup = cue === 0 ? 0 : cue === 1 ? 1 : cue <= 5 ? 2 : 3;
+      const styles = [
+        ['border-pink-500 ring-2 ring-pink-100', 'border-slate-200'],
+        ['border-amber-400 ring-2 ring-amber-200', 'border-navy-800'],
+        ['border-blue-500 ring-2 ring-blue-100', 'border-slate-200'],
+        ['border-emerald-500 ring-2 ring-emerald-100', 'border-emerald-200']
+      ];
+      for (let i = 0; i < 4; i++) {
+        const el = document.getElementById('s1Card' + i);
+        if (!el) continue;
+        el.classList.remove(...styles[i][0].split(' '), ...styles[i][1].split(' '));
+        el.classList.add(...(i === cardGroup ? styles[i][0] : styles[i][1]).split(' '));
+      }
+      document.querySelectorAll('.sim3d-step-btn').forEach(btn => {
+        const idx = parseInt(btn.getAttribute('data-simstep'), 10);
+        btn.className = `sim3d-step-btn shrink-0 px-2.5 py-1 rounded-lg text-[11px] font-bold border transition ${
+          idx === cue
+            ? 'bg-amber-400 text-navy-950 border-amber-300 shadow'
+            : idx < cue
+              ? 'bg-navy-800 text-emerald-300 border-emerald-500/40 hover:bg-navy-700'
+              : 'bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700'
+        }`;
+      });
+    }
+
+    /** Học sinh bấm chọn trực tiếp bất kì bước 3D nào ở Phân cảnh 2 */
+    function selectScene1Step(stepIdx) {
+      if (state.currentScene !== 1) return;
+      stopNarration(true);
+      currentSegmentIdx = stepIdx;
+      currentCue = stepIdx;
+      updateSubtitleUI();
+      updateScene1HighlightCards(stepIdx);
+      PPCG1Sim3D.goToStep(stepIdx);
+    }
+
+    // =========================================================================
+    // D2. MODULE MÔ PHỎNG 3D THREE.JS (PPCG1 – NHÚNG TRỰC TIẾP VÀO PHÂN CẢNH 2)
+    // =========================================================================
+    const PPCG1Sim3D = (() => {
+      const PLANE_SIZE = 4.8;
+      const OBJ = {
+        xMin: -3.5, xMid: -2.45, xMax: -1.55,
+        yMin: 1.15, yStep: 1.85, yChamf: 2.65, yMax: 3.35,
+        zMin: 1.25, zChamf: 2.40, zMax: 3.10
+      };
+      const RAYS_FRONT = [
+        [OBJ.xMin, OBJ.yMax, OBJ.zMin], [OBJ.xMid, OBJ.yMax, OBJ.zMin],
+        [OBJ.xMin, OBJ.yChamf, OBJ.zMax], [OBJ.xMid, OBJ.yStep, OBJ.zMax],
+        [OBJ.xMax, OBJ.yStep, OBJ.zMax], [OBJ.xMax, OBJ.yMin, OBJ.zMax],
+        [OBJ.xMin, OBJ.yMin, OBJ.zMax]
+      ];
+      const RAYS_TOP = [
+        [OBJ.xMin, OBJ.yMax, OBJ.zMin], [OBJ.xMid, OBJ.yMax, OBJ.zMin],
+        [OBJ.xMax, OBJ.yStep, OBJ.zMin], [OBJ.xMin, OBJ.yChamf, OBJ.zMax],
+        [OBJ.xMid, OBJ.yChamf, OBJ.zMax], [OBJ.xMax, OBJ.yStep, OBJ.zMax],
+        [OBJ.xMin, OBJ.yMax, OBJ.zChamf]
+      ];
+      const RAYS_LEFT = [
+        [OBJ.xMin, OBJ.yMax, OBJ.zMin], [OBJ.xMin, OBJ.yMax, OBJ.zChamf],
+        [OBJ.xMin, OBJ.yChamf, OBJ.zMax], [OBJ.xMin, OBJ.yMin, OBJ.zMax],
+        [OBJ.xMin, OBJ.yMin, OBJ.zMin], [OBJ.xMax, OBJ.yStep, OBJ.zMax],
+        [OBJ.xMax, OBJ.yStep, OBJ.zMin]
+      ];
+      const STEP_META = [
+        { label: 'Bước 1/7: Hệ thống 3 mặt phẳng P1, P2, P3', cam: { theta: -0.68, phi: 1.08, radius: 13.5, tx: -1.8, ty: 2.1, tz: 1.6 } },
+        { label: 'Bước 2/7: Đặt vật thể vào góc chiếu thứ nhất', cam: { theta: -0.65, phi: 1.06, radius: 12.2, tx: -2.0, ty: 2.1, tz: 1.8 } },
+        { label: 'Bước 3/7: Hướng từ trước → Tia chiếu → HC Đứng (A)', cam: { theta: -0.45, phi: 1.12, radius: 12.0, tx: -2.2, ty: 2.2, tz: 1.8 } },
+        { label: 'Bước 4/7: Hướng từ trên → Tia chiếu → HC Bằng (B)', cam: { theta: -0.62, phi: 0.72, radius: 12.2, tx: -2.2, ty: 1.7, tz: 2.0 } },
+        { label: 'Bước 5/7: Hướng từ trái → Tia chiếu → HC Cạnh (C)', cam: { theta: -1.05, phi: 1.10, radius: 12.2, tx: -1.4, ty: 2.2, tz: 2.0 } },
+        { label: 'Bước 6/7: Tổng hợp không gian Hình 9.3 (Xoay 3D tự do)', cam: { theta: -0.68, phi: 1.04, radius: 13.6, tx: -1.8, ty: 2.1, tz: 1.8 } },
+        { label: 'Bước 7/7: Quay mở 90° thành bản vẽ 2D (Hình 9.4–9.6)', cam: { theta: 0.0, phi: 1.56, radius: 14.5, tx: 0.0, ty: 0.2, tz: 0.0 } }
+      ];
+
+      let active = false, rafId = null, lastTs = 0;
+      let canvasEl = null, scene = null, camera = null, renderer = null;
+      let p1Group, p2Group, p3Group, axesGroup, objectGroup;
+      let dirFront, dirTop, dirLeft, raysFront, raysTop, raysLeft;
+      let projA, projB, projC, guides3D, guides2D45;
+      let rayAnim = { front: [], top: [], left: [] };
+      let stepIdx = 0, stepElapsed = 0, unfoldDeg = 0, manualUnfold = false;
+
+      const layers = { planes: true, object: false, dirs: false, rays: false, projs: false, guides: false };
+      const cam = {
+        theta: -0.68, phi: 1.08, radius: 13.5, tx: -1.8, ty: 2.1, tz: 1.6,
+        tTheta: -0.68, tPhi: 1.08, tRadius: 13.5, tTx: -1.8, tTy: 2.1, tTz: 1.6,
+        lerping: false, dragging: false, lastX: 0, lastY: 0, pinch: 0
+      };
+
+      function makeLabel(text, bg, fg, sw = 1.2, sh = 0.42, fs = 34) {
+        const c = document.createElement('canvas');
+        c.width = 512;
+        c.height = Math.round(512 * (sh / sw));
+        const ctx = c.getContext('2d');
+        if (bg) {
+          ctx.fillStyle = bg;
+          const r = 24, w = c.width - 16, h = c.height - 16, x = 8, y = 8;
+          ctx.beginPath();
+          ctx.moveTo(x + r, y); ctx.lineTo(x + w - r, y); ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+          ctx.lineTo(x + w, y + h - r); ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+          ctx.lineTo(x + r, y + h); ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+          ctx.lineTo(x, y + r); ctx.quadraticCurveTo(x, y, x + r, y); ctx.closePath();
+          ctx.fill();
+        }
+        ctx.font = `800 ${fs}px Inter, Arial, sans-serif`;
+        ctx.fillStyle = fg;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(text, c.width / 2, c.height / 2 + 2);
+        const tex = new THREE.CanvasTexture(c);
+        tex.needsUpdate = true;
+        const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false }));
+        sp.scale.set(sw, sh, 1);
+        sp.renderOrder = 20;
+        return sp;
+      }
+
+      function seg(p1, p2, r, col, op = 1) {
+        const v1 = new THREE.Vector3(...p1), v2 = new THREE.Vector3(...p2);
+        const d = new THREE.Vector3().subVectors(v2, v1);
+        const m = new THREE.Mesh(
+          new THREE.CylinderGeometry(r, r, d.length(), 8),
+          new THREE.MeshBasicMaterial({ color: col, transparent: op < 1, opacity: op })
+        );
+        m.position.copy(v1).addScaledVector(d, 0.5);
+        m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize());
+        return m;
+      }
+
+      function dashedSeg(p1, p2, r, col) {
+        const g = new THREE.Group();
+        const v1 = new THREE.Vector3(...p1), v2 = new THREE.Vector3(...p2);
+        const d = new THREE.Vector3().subVectors(v2, v1), tot = d.length(), u = d.clone().normalize();
+        for (let cur = 0; cur < tot; cur += 0.26) {
+          const a = v1.clone().addScaledVector(u, cur);
+          const b = v1.clone().addScaledVector(u, Math.min(cur + 0.16, tot));
+          g.add(seg([a.x, a.y, a.z], [b.x, b.y, b.z], r, col));
+        }
+        return g;
+      }
+
+      function dirArrow(orig, dirArr, len, col, txt, off) {
+        const g = new THREE.Group();
+        const o = new THREE.Vector3(...orig), d = new THREE.Vector3(...dirArr).normalize();
+        const sEnd = o.clone().addScaledVector(d, len * 0.72);
+        g.add(seg(orig, [sEnd.x, sEnd.y, sEnd.z], 0.065, col));
+        const cone = new THREE.Mesh(new THREE.ConeGeometry(0.18, len * 0.28, 14), new THREE.MeshLambertMaterial({ color: col }));
+        cone.position.copy(sEnd).addScaledVector(d, len * 0.14);
+        cone.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d);
+        g.add(cone);
+
+        const eye = new THREE.Group();
+        const sc = new THREE.Mesh(new THREE.SphereGeometry(0.21, 14, 14), new THREE.MeshLambertMaterial({ color: 0xffffff }));
+        sc.scale.set(1, 0.75, 1);
+        const pu = new THREE.Mesh(new THREE.SphereGeometry(0.10, 12, 12), new THREE.MeshBasicMaterial({ color: 0x0f172a }));
+        pu.position.copy(d).multiplyScalar(0.14);
+        eye.add(sc, pu);
+        eye.position.copy(o).addScaledVector(d, -0.32);
+        g.add(eye);
+
+        const lbl = makeLabel(txt, '#0F243E', '#FDE68A', 2.4, 0.50, 32);
+        lbl.position.copy(o).add(new THREE.Vector3(...off));
+        g.add(lbl);
+        return g;
+      }
+
+      function buildRays(pts, axis, col) {
+        const g = new THREE.Group(), list = [];
+        pts.forEach((pt, idx) => {
+          const s = new THREE.Vector3(...pt), e = s.clone();
+          if (axis === 'z') e.z = 0.02; else if (axis === 'y') e.y = 0.02; else e.x = -0.02;
+          const line = new THREE.Line(
+            new THREE.BufferGeometry().setFromPoints([s, s.clone()]),
+            new THREE.LineBasicMaterial({ color: col, transparent: true, opacity: 0.92 })
+          );
+          const dot = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 8), new THREE.MeshBasicMaterial({ color: col }));
+          const hit = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 8), new THREE.MeshBasicMaterial({ color: 0x0f172a }));
+          hit.position.copy(e); hit.visible = false;
+          g.add(line, dot, hit);
+          list.push({ start: s, end: e, line, dot, hit, delay: idx * 0.06 });
+        });
+        return { g, list };
+      }
+
+      function updateRays(list, prog) {
+        list.forEach(it => {
+          const lp = Math.max(0, Math.min(1, (prog - it.delay) / 0.65));
+          const cur = new THREE.Vector3().lerpVectors(it.start, it.end, lp);
+          const pa = it.line.geometry.attributes.position;
+          pa.setXYZ(1, cur.x, cur.y, cur.z);
+          pa.needsUpdate = true;
+          it.dot.position.copy(cur);
+          it.dot.visible = lp > 0.01 && lp < 0.99;
+          it.hit.visible = lp >= 0.98;
+        });
+      }
+
+      function buildWorld() {
+        const S = PLANE_SIZE, eps = 0.028;
+        scene = new THREE.Scene();
+        scene.background = new THREE.Color(0xEDF2F7);
+
+        scene.add(new THREE.AmbientLight(0xffffff, 0.72));
+        const l1 = new THREE.DirectionalLight(0xffffff, 0.68); l1.position.set(-8, 12, 10); scene.add(l1);
+        const l2 = new THREE.DirectionalLight(0xDBEAFE, 0.35); l2.position.set(8, 5, -6); scene.add(l2);
+        const grid = new THREE.GridHelper(18, 18, 0xCBD5E1, 0xE2E8F0); grid.position.set(-1.5, -0.04, 1.5); scene.add(grid);
+
+        p1Group = new THREE.Group();
+        const p1G = new THREE.PlaneGeometry(S, S);
+        const p1M = new THREE.Mesh(p1G, new THREE.MeshLambertMaterial({ color: 0xF9A8D4, side: THREE.DoubleSide, transparent: true, opacity: 0.88 }));
+        p1M.position.set(-S / 2, S / 2, 0); p1Group.add(p1M);
+        const p1B = new THREE.LineSegments(new THREE.EdgesGeometry(p1G), new THREE.LineBasicMaterial({ color: 0x831843 }));
+        p1B.position.copy(p1M.position); p1Group.add(p1B);
+        const p1L = makeLabel('P1 (Đứng)', '#9D174D', '#FFFFFF', 1.35, 0.42, 34); p1L.position.set(-S + 0.85, S - 0.35, 0.08); p1Group.add(p1L);
+        scene.add(p1Group);
+
+        p2Group = new THREE.Group();
+        const p2G = new THREE.PlaneGeometry(S, S); p2G.rotateX(-Math.PI / 2);
+        const p2M = new THREE.Mesh(p2G, new THREE.MeshLambertMaterial({ color: 0x7DD3FC, side: THREE.DoubleSide, transparent: true, opacity: 0.88 }));
+        p2M.position.set(-S / 2, 0, S / 2); p2Group.add(p2M);
+        const p2B = new THREE.LineSegments(new THREE.EdgesGeometry(p2G), new THREE.LineBasicMaterial({ color: 0x075985 }));
+        p2B.position.copy(p2M.position); p2Group.add(p2B);
+        const p2L = makeLabel('P2 (Bằng)', '#0369A1', '#FFFFFF', 1.35, 0.42, 34); p2L.position.set(-S + 0.85, 0.08, S - 0.38); p2Group.add(p2L);
+        scene.add(p2Group);
+
+        p3Group = new THREE.Group();
+        const p3G = new THREE.PlaneGeometry(S, S); p3G.rotateY(-Math.PI / 2);
+        const p3M = new THREE.Mesh(p3G, new THREE.MeshLambertMaterial({ color: 0xFEF08A, side: THREE.DoubleSide, transparent: true, opacity: 0.88 }));
+        p3M.position.set(0, S / 2, S / 2); p3Group.add(p3M);
+        const p3B = new THREE.LineSegments(new THREE.EdgesGeometry(p3G), new THREE.LineBasicMaterial({ color: 0x854D0E }));
+        p3B.position.copy(p3M.position); p3Group.add(p3B);
+        const p3L = makeLabel('P3 (Cạnh)', '#A16207', '#FFFFFF', 1.35, 0.42, 34); p3L.position.set(-0.08, S - 0.35, S - 0.8); p3Group.add(p3L);
+        scene.add(p3Group);
+
+        axesGroup = new THREE.Group();
+        axesGroup.add(seg([0, 0, 0], [-S - 0.25, 0, 0], 0.024, 0x0F172A));
+        axesGroup.add(seg([0, 0, 0], [0, S + 0.25, 0], 0.024, 0x0F172A));
+        axesGroup.add(seg([0, 0, 0], [0, 0, S + 0.25], 0.024, 0x0F172A));
+        [['O', 0.22, -0.22, 0.15], ['x', -S - 0.35, 0.2, 0.08], ['z', 0.22, S + 0.2, 0.08], ['y', 0.2, 0.2, S + 0.32]].forEach(([t, x, y, z]) => {
+          const sp = makeLabel(t, '#0F172A', '#FFFFFF', 0.40, 0.40, 42); sp.position.set(x, y, z); axesGroup.add(sp);
+        });
+        scene.add(axesGroup);
+
+        objectGroup = new THREE.Group();
+        const bodyMat = new THREE.MeshLambertMaterial({ color: 0x8B5A3C });
+        const sh = new THREE.Shape();
+        sh.moveTo(OBJ.zMin, OBJ.yMin); sh.lineTo(OBJ.zMax, OBJ.yMin); sh.lineTo(OBJ.zMax, OBJ.yChamf);
+        sh.lineTo(OBJ.zChamf, OBJ.yMax); sh.lineTo(OBJ.zMin, OBJ.yMax); sh.closePath();
+        const tGeom = new THREE.ExtrudeGeometry(sh, { depth: OBJ.xMid - OBJ.xMin, bevelEnabled: false });
+        tGeom.rotateY(-Math.PI / 2); tGeom.translate(OBJ.xMid, 0, 0);
+        objectGroup.add(new THREE.Mesh(tGeom, bodyMat));
+        const stM = new THREE.Mesh(new THREE.BoxGeometry(OBJ.xMax - OBJ.xMid, OBJ.yStep - OBJ.yMin, OBJ.zMax - OBJ.zMin), bodyMat);
+        stM.position.set((OBJ.xMid + OBJ.xMax) / 2, (OBJ.yMin + OBJ.yStep) / 2, (OBJ.zMin + OBJ.zMax) / 2);
+        objectGroup.add(stM);
+        [
+          [[OBJ.xMin, OBJ.yMin, OBJ.zMax], [OBJ.xMax, OBJ.yMin, OBJ.zMax]], [[OBJ.xMax, OBJ.yMin, OBJ.zMax], [OBJ.xMax, OBJ.yStep, OBJ.zMax]],
+          [[OBJ.xMax, OBJ.yStep, OBJ.zMax], [OBJ.xMid, OBJ.yStep, OBJ.zMax]], [[OBJ.xMid, OBJ.yStep, OBJ.zMax], [OBJ.xMid, OBJ.yChamf, OBJ.zMax]],
+          [[OBJ.xMid, OBJ.yChamf, OBJ.zMax], [OBJ.xMin, OBJ.yChamf, OBJ.zMax]], [[OBJ.xMin, OBJ.yChamf, OBJ.zMax], [OBJ.xMin, OBJ.yMin, OBJ.zMax]],
+          [[OBJ.xMin, OBJ.yChamf, OBJ.zMax], [OBJ.xMin, OBJ.yMax, OBJ.zChamf]], [[OBJ.xMid, OBJ.yChamf, OBJ.zMax], [OBJ.xMid, OBJ.yMax, OBJ.zChamf]],
+          [[OBJ.xMin, OBJ.yMax, OBJ.zChamf], [OBJ.xMid, OBJ.yMax, OBJ.zChamf]], [[OBJ.xMin, OBJ.yMax, OBJ.zChamf], [OBJ.xMin, OBJ.yMax, OBJ.zMin]],
+          [[OBJ.xMid, OBJ.yMax, OBJ.zChamf], [OBJ.xMid, OBJ.yMax, OBJ.zMin]], [[OBJ.xMin, OBJ.yMax, OBJ.zMin], [OBJ.xMid, OBJ.yMax, OBJ.zMin]],
+          [[OBJ.xMin, OBJ.yMax, OBJ.zMin], [OBJ.xMin, OBJ.yMin, OBJ.zMin]], [[OBJ.xMin, OBJ.yMin, OBJ.zMin], [OBJ.xMax, OBJ.yMin, OBJ.zMin]],
+          [[OBJ.xMax, OBJ.yMin, OBJ.zMin], [OBJ.xMax, OBJ.yStep, OBJ.zMin]], [[OBJ.xMax, OBJ.yStep, OBJ.zMin], [OBJ.xMid, OBJ.yStep, OBJ.zMin]],
+          [[OBJ.xMid, OBJ.yStep, OBJ.zMin], [OBJ.xMid, OBJ.yMax, OBJ.zMin]], [[OBJ.xMin, OBJ.yMin, OBJ.zMin], [OBJ.xMin, OBJ.yMin, OBJ.zMax]],
+          [[OBJ.xMax, OBJ.yMin, OBJ.zMin], [OBJ.xMax, OBJ.yMin, OBJ.zMax]], [[OBJ.xMax, OBJ.yStep, OBJ.zMin], [OBJ.xMax, OBJ.yStep, OBJ.zMax]],
+          [[OBJ.xMid, OBJ.yStep, OBJ.zMin], [OBJ.xMid, OBJ.yStep, OBJ.zMax]]
+        ].forEach(([a, b]) => objectGroup.add(seg(a, b, 0.015, 0x1E1B18)));
+        scene.add(objectGroup);
+
+        projA = new THREE.Group();
+        const sA = new THREE.Shape();
+        sA.moveTo(OBJ.xMin, OBJ.yMin); sA.lineTo(OBJ.xMax, OBJ.yMin); sA.lineTo(OBJ.xMax, OBJ.yStep);
+        sA.lineTo(OBJ.xMid, OBJ.yStep); sA.lineTo(OBJ.xMid, OBJ.yMax); sA.lineTo(OBJ.xMin, OBJ.yMax); sA.closePath();
+        const fA = new THREE.Mesh(new THREE.ShapeGeometry(sA), new THREE.MeshBasicMaterial({ color: 0xBE185D, transparent: true, opacity: 0.22, side: THREE.DoubleSide }));
+        fA.position.z = eps; projA.add(fA);
+        [
+          [[OBJ.xMin, OBJ.yMin, eps], [OBJ.xMax, OBJ.yMin, eps]], [[OBJ.xMax, OBJ.yMin, eps], [OBJ.xMax, OBJ.yStep, eps]],
+          [[OBJ.xMax, OBJ.yStep, eps], [OBJ.xMid, OBJ.yStep, eps]], [[OBJ.xMid, OBJ.yStep, eps], [OBJ.xMid, OBJ.yMax, eps]],
+          [[OBJ.xMid, OBJ.yMax, eps], [OBJ.xMin, OBJ.yMax, eps]], [[OBJ.xMin, OBJ.yMax, eps], [OBJ.xMin, OBJ.yMin, eps]],
+          [[OBJ.xMin, OBJ.yChamf, eps], [OBJ.xMid, OBJ.yChamf, eps]]
+        ].forEach(([a, b]) => projA.add(seg(a, b, 0.024, 0x0F172A)));
+        const lA = makeLabel('A (HC Đứng)', '#FFFFFF', '#9D174D', 1.35, 0.40, 32); lA.position.set(OBJ.xMin - 0.15, OBJ.yMax + 0.35, eps + 0.06); projA.add(lA);
+        p1Group.add(projA);
+
+        projB = new THREE.Group();
+        const sB = new THREE.Shape();
+        sB.moveTo(OBJ.xMin, -OBJ.zMin); sB.lineTo(OBJ.xMax, -OBJ.zMin); sB.lineTo(OBJ.xMax, -OBJ.zMax); sB.lineTo(OBJ.xMin, -OBJ.zMax); sB.closePath();
+        const gB = new THREE.ShapeGeometry(sB); gB.rotateX(-Math.PI / 2);
+        const fB = new THREE.Mesh(gB, new THREE.MeshBasicMaterial({ color: 0x0369A1, transparent: true, opacity: 0.22, side: THREE.DoubleSide }));
+        fB.position.y = eps; projB.add(fB);
+        [
+          [[OBJ.xMin, eps, OBJ.zMin], [OBJ.xMax, eps, OBJ.zMin]], [[OBJ.xMax, eps, OBJ.zMin], [OBJ.xMax, eps, OBJ.zMax]],
+          [[OBJ.xMax, eps, OBJ.zMax], [OBJ.xMin, eps, OBJ.zMax]], [[OBJ.xMin, eps, OBJ.zMax], [OBJ.xMin, eps, OBJ.zMin]],
+          [[OBJ.xMid, eps, OBJ.zMin], [OBJ.xMid, eps, OBJ.zMax]], [[OBJ.xMin, eps, OBJ.zChamf], [OBJ.xMid, eps, OBJ.zChamf]]
+        ].forEach(([a, b]) => projB.add(seg(a, b, 0.024, 0x0F172A)));
+        const lB = makeLabel('B (HC Bằng)', '#FFFFFF', '#0369A1', 1.35, 0.40, 32); lB.position.set(OBJ.xMin - 0.15, eps + 0.06, OBJ.zMax + 0.45); projB.add(lB);
+        p2Group.add(projB);
+
+        projC = new THREE.Group();
+        const sC = new THREE.Shape();
+        sC.moveTo(OBJ.zMin, OBJ.yMin); sC.lineTo(OBJ.zMax, OBJ.yMin); sC.lineTo(OBJ.zMax, OBJ.yChamf); sC.lineTo(OBJ.zChamf, OBJ.yMax); sC.lineTo(OBJ.zMin, OBJ.yMax); sC.closePath();
+        const gC = new THREE.ShapeGeometry(sC); gC.rotateY(-Math.PI / 2);
+        const fC = new THREE.Mesh(gC, new THREE.MeshBasicMaterial({ color: 0xB45309, transparent: true, opacity: 0.22, side: THREE.DoubleSide }));
+        fC.position.x = -eps; projC.add(fC);
+        [
+          [[-eps, OBJ.yMin, OBJ.zMin], [-eps, OBJ.yMin, OBJ.zMax]], [[-eps, OBJ.yMin, OBJ.zMax], [-eps, OBJ.yChamf, OBJ.zMax]],
+          [[-eps, OBJ.yChamf, OBJ.zMax], [-eps, OBJ.yMax, OBJ.zChamf]], [[-eps, OBJ.yMax, OBJ.zChamf], [-eps, OBJ.yMax, OBJ.zMin]],
+          [[-eps, OBJ.yMax, OBJ.zMin], [-eps, OBJ.yMin, OBJ.zMin]]
+        ].forEach(([a, b]) => projC.add(seg(a, b, 0.024, 0x0F172A)));
+        projC.add(dashedSeg([-eps, OBJ.yStep, OBJ.zMin], [-eps, OBJ.yStep, OBJ.zMax], 0.018, 0x0F172A));
+        const lC = makeLabel('C (HC Cạnh)', '#FFFFFF', '#A16207', 1.35, 0.40, 32); lC.position.set(-eps - 0.08, OBJ.yMax + 0.35, (OBJ.zMin + OBJ.zMax) / 2); projC.add(lC);
+        p3Group.add(projC);
+
+        const cx = (OBJ.xMin + OBJ.xMax) / 2, cy = (OBJ.yMin + OBJ.yMax) / 2, cz = (OBJ.zMin + OBJ.zMax) / 2;
+        dirFront = dirArrow([cx, cy, 4.95], [0, 0, -1], 1.35, 0xDB2777, 'Hướng chiếu từ trước', [0, -0.55, 0.25]);
+        dirTop = dirArrow([cx, 5.15, cz], [0, -1, 0], 1.35, 0x0284C7, 'Hướng chiếu từ trên', [0, 0.65, 0]);
+        dirLeft = dirArrow([-5.25, cy, cz], [1, 0, 0], 1.35, 0xD97706, 'Hướng chiếu từ trái', [-0.2, 0.68, 0]);
+        scene.add(dirFront, dirTop, dirLeft);
+
+        const rf = buildRays(RAYS_FRONT, 'z', 0xEC4899); raysFront = rf.g; rayAnim.front = rf.list; scene.add(raysFront);
+        const rt = buildRays(RAYS_TOP, 'y', 0x0284C7); raysTop = rt.g; rayAnim.top = rt.list; scene.add(raysTop);
+        const rl = buildRays(RAYS_LEFT, 'x', 0xEA580C); raysLeft = rl.g; rayAnim.left = rl.list; scene.add(raysLeft);
+
+        const e = 0.018;
+        const gP1 = new THREE.Group();
+        gP1.add(seg([OBJ.xMin, 0, e], [OBJ.xMin, OBJ.yMin, e], 0.01, 0x2563EB, 0.75), seg([OBJ.xMax, 0, e], [OBJ.xMax, OBJ.yMin, e], 0.01, 0x2563EB, 0.75));
+        gP1.add(seg([OBJ.xMid, OBJ.yMax, e], [0, OBJ.yMax, e], 0.01, 0x16A34A, 0.75), seg([OBJ.xMax, OBJ.yMin, e], [0, OBJ.yMin, e], 0.01, 0x16A34A, 0.75));
+        p1Group.add(gP1);
+        const gP2 = new THREE.Group();
+        gP2.add(seg([OBJ.xMin, e, 0], [OBJ.xMin, e, OBJ.zMin], 0.01, 0x2563EB, 0.75), seg([OBJ.xMax, e, 0], [OBJ.xMax, e, OBJ.zMin], 0.01, 0x2563EB, 0.75));
+        gP2.add(seg([OBJ.xMax, e, OBJ.zMin], [0, e, OBJ.zMin], 0.01, 0xDC2626, 0.75), seg([OBJ.xMax, e, OBJ.zMax], [0, e, OBJ.zMax], 0.01, 0xDC2626, 0.75));
+        p2Group.add(gP2);
+        const gP3 = new THREE.Group();
+        gP3.add(seg([-e, OBJ.yMax, 0], [-e, OBJ.yMax, OBJ.zMin], 0.01, 0x16A34A, 0.75), seg([-e, OBJ.yMin, 0], [-e, OBJ.yMin, OBJ.zMin], 0.01, 0x16A34A, 0.75));
+        gP3.add(seg([-e, 0, OBJ.zMin], [-e, OBJ.yMin, OBJ.zMin], 0.01, 0xDC2626, 0.75), seg([-e, 0, OBJ.zMax], [-e, OBJ.yMin, OBJ.zMax], 0.01, 0xDC2626, 0.75));
+        p3Group.add(gP3);
+        guides3D = { gP1, gP2, gP3 };
+
+        guides2D45 = new THREE.Group();
+        const s45 = S - 0.3;
+        guides2D45.add(seg([0, 0, e], [s45, -s45, e], 0.018, 0xDC2626, 0.9));
+        guides2D45.add(seg([0, -OBJ.zMin, e], [OBJ.zMin, -OBJ.zMin, e], 0.012, 0xDC2626, 0.8), seg([OBJ.zMin, -OBJ.zMin, e], [OBJ.zMin, 0, e], 0.012, 0xDC2626, 0.8));
+        guides2D45.add(seg([0, -OBJ.zMax, e], [OBJ.zMax, -OBJ.zMax, e], 0.012, 0xDC2626, 0.8), seg([OBJ.zMax, -OBJ.zMax, e], [OBJ.zMax, 0, e], 0.012, 0xDC2626, 0.8));
+        const l45 = makeLabel('45° (m = Rộng)', '#DC2626', '#FFFFFF', 1.45, 0.40, 30); l45.position.set(2.4, -3.55, 0.08);
+        guides2D45.add(l45);
+        guides2D45.visible = false;
+        scene.add(guides2D45);
+      }
+
+      function applyCamera() {
+        if (!camera) return;
+        const sp = Math.sin(cam.phi);
+        camera.position.set(cam.tx + cam.radius * sp * Math.sin(cam.theta), cam.ty + cam.radius * Math.cos(cam.phi), cam.tz + cam.radius * sp * Math.cos(cam.theta));
+        camera.lookAt(cam.tx, cam.ty, cam.tz);
+      }
+
+      function moveCam(cfg) {
+        cam.tTheta = cfg.theta; cam.tPhi = cfg.phi; cam.tRadius = cfg.radius;
+        cam.tTx = cfg.tx; cam.tTy = cfg.ty; cam.tTz = cfg.tz;
+        cam.lerping = true;
+      }
+
+      function applyUnfold(deg) {
+        if (!p2Group || !p3Group) return;
+        const rad = (deg * Math.PI) / 180;
+        p2Group.rotation.x = rad;
+        p3Group.rotation.y = rad;
+        const sl = document.getElementById('sim3dUnfoldSlider');
+        const lb = document.getElementById('sim3dUnfoldLabel');
+        if (sl) sl.value = Math.round(deg);
+        if (lb) lb.textContent = `${Math.round(deg)}°`;
+      }
+
+      function syncCheckboxes() {
+        const map = [['simChkPlanes', 'planes'], ['simChkObj', 'object'], ['simChkDirs', 'dirs'], ['simChkRays', 'rays'], ['simChkProjs', 'projs'], ['simChkGuides', 'guides']];
+        map.forEach(([id, k]) => { const el = document.getElementById(id); if (el) el.checked = layers[k]; });
+      }
+
+      function tickStep(dt) {
+        stepElapsed += dt;
+        const t = stepElapsed;
+        const subEl = document.getElementById('sim3dSubPhaseText');
+
+        p1Group.visible = layers.planes; p2Group.visible = layers.planes; p3Group.visible = layers.planes;
+        p1Group.scale.set(1, 1, 1); p2Group.scale.set(1, 1, 1); p3Group.scale.set(1, 1, 1);
+        objectGroup.visible = layers.object; objectGroup.position.set(0, 0, 0);
+        dirFront.visible = dirTop.visible = dirLeft.visible = false;
+        raysFront.visible = raysTop.visible = raysLeft.visible = false;
+        projA.visible = projB.visible = projC.visible = false;
+
+        if (stepIdx === 0) {
+          const ease = v => 1 - Math.pow(1 - v, 3);
+          const s1 = Math.min(1, t / 0.85), s2 = Math.max(0, Math.min(1, (t - 1.1) / 0.85)), s3 = Math.max(0, Math.min(1, (t - 2.2) / 0.85));
+          p1Group.visible = layers.planes && s1 > 0.01; p2Group.visible = layers.planes && s2 > 0.01; p3Group.visible = layers.planes && s3 > 0.01;
+          p1Group.scale.set(ease(s1), ease(s1), 1); p2Group.scale.set(ease(s2), 1, ease(s2)); p3Group.scale.set(1, ease(s3), ease(s3));
+          if (subEl) subEl.textContent = t < 1.1 ? '1/3: Xuất hiện MP đứng P1 (Hồng)' : t < 2.2 ? '2/3: Xuất hiện MP bằng P2 (Xanh) ⊥ P1' : t < 3.4 ? '3/3: Xuất hiện MP cạnh P3 (Vàng) ⊥ P1, P2' : 'Hoàn tất góc 3 mặt phẳng hình chiếu tại O';
+        } else if (stepIdx === 1) {
+          const d = Math.min(1, t / 1.0);
+          objectGroup.position.y = (1 - (1 - Math.pow(1 - d, 3))) * 2.1;
+          if (subEl) subEl.textContent = d < 1 ? 'Đang đặt vật thể vào góc chiếu thứ nhất...' : 'Vật thể nằm GIỮA người quan sát và P1, P2, P3';
+        } else if (stepIdx === 2) {
+          dirFront.visible = layers.dirs;
+          const rp = Math.max(0, Math.min(1, (t - 0.65) / 1.45));
+          raysFront.visible = layers.rays && t >= 0.65; updateRays(rayAnim.front, rp);
+          projA.visible = layers.projs && t >= 1.95;
+          if (subEl) subEl.textContent = t < 0.65 ? '1/3: Hướng chiếu từ trước' : t < 1.95 ? '2/3: Chùm tia chiếu vuông góc tới P1...' : '3/3: Thu được Hình chiếu đứng (A) trên P1!';
+        } else if (stepIdx === 3) {
+          projA.visible = layers.projs; dirTop.visible = layers.dirs;
+          const rp = Math.max(0, Math.min(1, (t - 0.65) / 1.45));
+          raysTop.visible = layers.rays && t >= 0.65; updateRays(rayAnim.top, rp);
+          projB.visible = layers.projs && t >= 1.95;
+          if (subEl) subEl.textContent = t < 0.65 ? '1/3: Hướng chiếu từ trên' : t < 1.95 ? '2/3: Chùm tia chiếu vuông góc xuống P2...' : '3/3: Thu được Hình chiếu bằng (B) trên P2!';
+        } else if (stepIdx === 4) {
+          projA.visible = projB.visible = layers.projs; dirLeft.visible = layers.dirs;
+          const rp = Math.max(0, Math.min(1, (t - 0.65) / 1.45));
+          raysLeft.visible = layers.rays && t >= 0.65; updateRays(rayAnim.left, rp);
+          projC.visible = layers.projs && t >= 1.95;
+          if (subEl) subEl.textContent = t < 0.65 ? '1/3: Hướng chiếu từ trái' : t < 1.95 ? '2/3: Chùm tia chiếu ngang sang P3...' : '3/3: Thu được Hình chiếu cạnh (C) có nét đứt khuất!';
+        } else if (stepIdx === 5) {
+          dirFront.visible = dirTop.visible = dirLeft.visible = layers.dirs;
+          raysFront.visible = raysTop.visible = raysLeft.visible = layers.rays;
+          updateRays(rayAnim.front, 1); updateRays(rayAnim.top, 1); updateRays(rayAnim.left, 1);
+          projA.visible = projB.visible = projC.visible = layers.projs;
+          if (subEl) subEl.textContent = 'Tổng hợp 3 hướng chiếu – Kéo chuột xoay tự do để quan sát!';
+        } else if (stepIdx === 6) {
+          projA.visible = projB.visible = projC.visible = layers.projs;
+          if (!manualUnfold) {
+            const p = Math.max(0, Math.min(1, (t - 0.35) / 2.1));
+            const eased = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+            unfoldDeg = eased * 90;
+            applyUnfold(unfoldDeg);
+          }
+          if (subEl) subEl.textContent = unfoldDeg < 88 ? `Đang quay mở P2, P3: ${Math.round(unfoldDeg)}° / 90°` : 'Bản vẽ phẳng 2D: B nằm DƯỚI A, C nằm PHẢI A (Đường 45°)!';
+        }
+
+        guides3D.gP1.visible = guides3D.gP2.visible = guides3D.gP3.visible = layers.guides;
+        guides2D45.visible = layers.guides && unfoldDeg >= 85;
+      }
+
+      function loop(now) {
+        if (!active) return;
+        rafId = requestAnimationFrame(loop);
+        const dt = lastTs ? Math.min(0.05, (now - lastTs) / 1000) : 0.016;
+        lastTs = now;
+        if (cam.lerping) {
+          const k = Math.min(1, dt * 5.2);
+          cam.theta += (cam.tTheta - cam.theta) * k; cam.phi += (cam.tPhi - cam.phi) * k; cam.radius += (cam.tRadius - cam.radius) * k;
+          cam.tx += (cam.tTx - cam.tx) * k; cam.ty += (cam.tTy - cam.ty) * k; cam.tz += (cam.tTz - cam.tz) * k;
+          applyCamera();
+          if (Math.abs(cam.tTheta - cam.theta) < 0.002 && Math.abs(cam.tPhi - cam.phi) < 0.002 && Math.abs(cam.tRadius - cam.radius) < 0.01) cam.lerping = false;
+        }
+        tickStep(dt);
+        renderer.render(scene, camera);
+      }
+
+      const onMouseMove = (e) => {
+        if (!cam.dragging) return;
+        const dx = e.clientX - cam.lastX, dy = e.clientY - cam.lastY;
+        cam.lastX = e.clientX; cam.lastY = e.clientY;
+        cam.theta -= dx * 0.008;
+        cam.phi = Math.max(0.14, Math.min(Math.PI - 0.18, cam.phi - dy * 0.008));
+        applyCamera();
+      };
+      const onMouseUp = () => { cam.dragging = false; };
+      const onResize = () => {
+        if (!active || !canvasEl || !renderer || !camera) return;
+        const w = canvasEl.parentElement.clientWidth || 640;
+        const h = canvasEl.parentElement.clientHeight || 380;
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+        renderer.setSize(w, h, false);
+      };
+
+      return {
+        isActive() { return active; },
+        init(canvasId, initialStep = 0) {
+          this.destroy();
+          canvasEl = document.getElementById(canvasId);
+          if (!canvasEl) return;
+          if (typeof THREE === 'undefined') {
+            canvasEl.parentElement.innerHTML = '<div class="p-6 text-center text-sm font-bold text-red-700">Cần kết nối Internet để tải thư viện Three.js hiển thị mô phỏng 3D.</div>';
+            return;
+          }
+          const w = canvasEl.parentElement.clientWidth || 640;
+          const h = canvasEl.parentElement.clientHeight || 380;
+          camera = new THREE.PerspectiveCamera(40, w / h, 0.1, 100);
+          renderer = new THREE.WebGLRenderer({ canvas: canvasEl, antialias: true });
+          renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+          renderer.setSize(w, h, false);
+
+          buildWorld();
+          active = true;
+          lastTs = 0;
+
+          canvasEl.addEventListener('mousedown', (e) => { cam.dragging = true; cam.lerping = false; cam.lastX = e.clientX; cam.lastY = e.clientY; });
+          canvasEl.addEventListener('wheel', (e) => { e.preventDefault(); this.zoom(e.deltaY > 0 ? 0.9 : -0.9); }, { passive: false });
+          canvasEl.addEventListener('touchstart', (e) => {
+            cam.lerping = false;
+            if (e.touches.length === 1) { cam.dragging = true; cam.lastX = e.touches[0].clientX; cam.lastY = e.touches[0].clientY; }
+            else if (e.touches.length === 2) { cam.dragging = false; cam.pinch = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY); }
+          }, { passive: true });
+          canvasEl.addEventListener('touchmove', (e) => {
+            if (e.touches.length === 1 && cam.dragging) {
+              const dx = e.touches[0].clientX - cam.lastX, dy = e.touches[0].clientY - cam.lastY;
+              cam.lastX = e.touches[0].clientX; cam.lastY = e.touches[0].clientY;
+              cam.theta -= dx * 0.009; cam.phi = Math.max(0.14, Math.min(Math.PI - 0.18, cam.phi - dy * 0.009));
+              applyCamera();
+            } else if (e.touches.length === 2) {
+              const d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+              if (cam.pinch > 0) this.zoom((cam.pinch - d) * 0.04);
+              cam.pinch = d;
+            }
+          }, { passive: true });
+          canvasEl.addEventListener('touchend', () => { cam.dragging = false; cam.pinch = 0; });
+
+          window.addEventListener('mousemove', onMouseMove);
+          window.addEventListener('mouseup', onMouseUp);
+          window.addEventListener('resize', onResize);
+
+          this.goToStep(initialStep);
+          applyCamera();
+          rafId = requestAnimationFrame(loop);
+        },
+        goToStep(idx) {
+          if (!active) return;
+          stepIdx = Math.max(0, Math.min(6, idx));
+          stepElapsed = 0;
+          manualUnfold = false;
+          layers.planes = true;
+          layers.object = stepIdx >= 1 && stepIdx <= 5;
+          layers.dirs = stepIdx >= 2 && stepIdx <= 5;
+          layers.rays = stepIdx >= 2 && stepIdx <= 5;
+          layers.projs = stepIdx >= 2;
+          layers.guides = stepIdx >= 5;
+          syncCheckboxes();
+
+          if (stepIdx < 6) { unfoldDeg = 0; applyUnfold(0); }
+          const lbl = document.getElementById('sim3dStepLabel');
+          if (lbl) lbl.textContent = STEP_META[stepIdx].label;
+          moveCam(STEP_META[stepIdx].cam);
+        },
+        replayStep() {
+          if (!active) return;
+          stepElapsed = 0;
+          if (stepIdx === 6) { manualUnfold = false; unfoldDeg = 0; applyUnfold(0); }
+        },
+        setCameraPreset(p) {
+          if (!active) return;
+          if (p === 'iso') moveCam({ theta: -0.68, phi: 1.06, radius: 13.4, tx: -1.8, ty: 2.1, tz: 1.7 });
+          else if (p === 'front') moveCam({ theta: 0.0, phi: 1.52, radius: 12.2, tx: -2.2, ty: 2.2, tz: 1.5 });
+          else if (p === 'top') moveCam({ theta: -0.02, phi: 0.16, radius: 12.6, tx: -2.2, ty: 1.6, tz: 2.2 });
+          else if (p === 'left') moveCam({ theta: -1.52, phi: 1.50, radius: 12.2, tx: -1.6, ty: 2.2, tz: 2.1 });
+        },
+        zoom(delta) {
+          if (!active) return;
+          cam.lerping = false;
+          cam.radius = Math.max(6.5, Math.min(24, cam.radius + delta));
+          applyCamera();
+        },
+        onManualUnfold(val) {
+          if (!active) return;
+          manualUnfold = true;
+          unfoldDeg = parseFloat(val);
+          applyUnfold(unfoldDeg);
+          if (unfoldDeg > 15 && stepIdx < 6) {
+            layers.object = layers.rays = layers.dirs = false;
+            syncCheckboxes();
+          }
+        },
+        toggleLayer(name, checked) { layers[name] = checked; },
+        toggleExpand() {
+          const wrap = document.getElementById('sim3dWrapper');
+          if (!wrap) return;
+          wrap.classList.toggle('sim3d-expanded');
+          setTimeout(onResize, 60);
+        },
+        destroy() {
+          active = false;
+          if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+          window.removeEventListener('mousemove', onMouseMove);
+          window.removeEventListener('mouseup', onMouseUp);
+          window.removeEventListener('resize', onResize);
+          if (renderer) {
+            try { renderer.dispose(); } catch (_) {}
+            renderer = null;
+          }
+          scene = null; camera = null; canvasEl = null;
+        }
+      };
+    })();
+
+    // =========================================================================
+    // E. ĐIỀU KHIỂN GIỌNG GIẢNG BÀI (WEB SPEECH API + HỖ TRỢ MP3 GIỌNG THẬT)
+    // =========================================================================
+    let isSpeaking = false;
+    let currentSegmentIdx = 0;
+    let currentCue = 0;
+    let speechRate = 1.0;
+    let selectedVoiceURI = '';
+    const customAudioUrls = {}; // { sceneId: objectURL }
+    let activeAudioEl = null;
+    let speechFallbackTimer = null;
+
+    function loadVoices() {
+      if (!('speechSynthesis' in window)) return;
+      const voices = window.speechSynthesis.getVoices();
+      const sel = document.getElementById('voiceSelect');
+      if (!sel || !voices.length) return;
+      const viVoices = voices.filter(v => /vi|viet/i.test(v.lang) || /viet/i.test(v.name));
+      const list = viVoices.length ? viVoices : voices.slice(0, 8);
+      sel.innerHTML = list.map(v => `<option value="${escapeAttr(v.voiceURI)}" class="bg-navy-900">${escapeHtml(v.name)} (${v.lang})</option>`).join('');
+      if (!selectedVoiceURI && list.length) selectedVoiceURI = list[0].voiceURI;
+      sel.value = selectedVoiceURI;
+    }
+
+    function onVoiceSelect(uri) { selectedVoiceURI = uri; }
+    function onRateChange(val) {
+      speechRate = parseFloat(val) || 1.0;
+      if (activeAudioEl) activeAudioEl.playbackRate = speechRate;
+    }
+
+    function updateVoiceButtonsUI() {
+      const icon = document.getElementById('playVoiceIcon');
+      const txt = document.getElementById('playVoiceText');
+      const eq = document.getElementById('voiceEq');
+      if (isSpeaking) {
+        icon.innerHTML = '&#10074;&#10074;';
+        txt.textContent = 'Tạm dừng giảng';
+        eq.classList.add('speaking');
+      } else {
+        icon.innerHTML = '&#9654;';
+        txt.textContent = 'Nghe Cô giảng';
+        eq.classList.remove('speaking');
+      }
+    }
+
+    function updateSubtitleUI() {
+      const sc = SCENES[state.currentScene];
+      const seg = sc.narration[currentSegmentIdx] || sc.narration[0];
+      document.getElementById('subtitleText').textContent = seg ? seg.text : '';
+      document.getElementById('segCounter').textContent = `Câu ${currentSegmentIdx + 1} / ${sc.narration.length}`;
+    }
+
+    function stopNarration(keepIndex = false) {
+      isSpeaking = false;
+      clearTimeout(speechFallbackTimer);
+      if ('speechSynthesis' in window) {
+        try { window.speechSynthesis.cancel(); } catch (_) {}
+      }
+      if (activeAudioEl) {
+        try { activeAudioEl.pause(); activeAudioEl.currentTime = 0; } catch (_) {}
+        activeAudioEl = null;
+      }
+      if (!keepIndex) {
+        currentSegmentIdx = 0;
+        currentCue = 0;
+      }
+      updateVoiceButtonsUI();
+    }
+
+    function toggleNarration() {
+      if (isSpeaking) {
+        stopNarration(true);
+      } else {
+        playNarrationFrom(currentSegmentIdx);
+      }
+    }
+
+    function replayNarration() {
+      stopNarration(false);
+      playNarrationFrom(0);
+    }
+
+    function stepNarration(delta) {
+      const sc = SCENES[state.currentScene];
+      const next = Math.max(0, Math.min(sc.narration.length - 1, currentSegmentIdx + delta));
+      stopNarration(true);
+      currentSegmentIdx = next;
+      currentCue = sc.narration[next].cue;
+      updateSubtitleUI();
+      renderCurrentSceneBody();
+    }
+
+    function playNarrationFrom(segIdx) {
+      const sc = SCENES[state.currentScene];
+      if (!sc || !sc.narration.length) return;
+      if (segIdx >= sc.narration.length) segIdx = 0;
+
+      // Nếu GV đã nạp tệp MP3/WAV giọng thật cho phân cảnh này
+      if (customAudioUrls[sc.id]) {
+        stopNarration(true);
+        isSpeaking = true;
+        updateVoiceButtonsUI();
+        activeAudioEl = new Audio(customAudioUrls[sc.id]);
+        activeAudioEl.playbackRate = speechRate;
+        activeAudioEl.onended = () => {
+          isSpeaking = false;
+          updateVoiceButtonsUI();
+          if (document.getElementById('chkAutoNext').checked && state.currentScene < SCENES.length - 1) {
+            goToScene(state.currentScene + 1, true);
+          }
+        };
+        activeAudioEl.play().catch(() => {
+          isSpeaking = false;
+          updateVoiceButtonsUI();
+        });
+        return;
+      }
+
+      isSpeaking = true;
+      currentSegmentIdx = segIdx;
+      const seg = sc.narration[segIdx];
+      currentCue = seg.cue;
+      updateSubtitleUI();
+      renderCurrentSceneBody();
+      updateVoiceButtonsUI();
+
+      if ('speechSynthesis' in window) {
+        try { window.speechSynthesis.cancel(); } catch (_) {}
+        const utter = new SpeechSynthesisUtterance(seg.text);
+        utter.lang = 'vi-VN';
+        utter.rate = speechRate;
+        const voices = window.speechSynthesis.getVoices();
+        const chosenVoice = voices.find(v => v.voiceURI === selectedVoiceURI) || voices.find(v => /vi/i.test(v.lang));
+        if (chosenVoice) utter.voice = chosenVoice;
+
+        utter.onend = () => {
+          if (!isSpeaking) return;
+          if (currentSegmentIdx < sc.narration.length - 1) {
+            playNarrationFrom(currentSegmentIdx + 1);
+          } else {
+            isSpeaking = false;
+            updateVoiceButtonsUI();
+            if (document.getElementById('chkAutoNext').checked && state.currentScene < SCENES.length - 1 && state.currentScene !== 4 && state.currentScene !== 9) {
+              setTimeout(() => goToScene(state.currentScene + 1, true), 900);
+            }
+          }
+        };
+        utter.onerror = () => {
+          if (!isSpeaking) return;
+          // Nếu trình duyệt chặn giọng đọc, tự động chạy phụ đề theo thời gian đọc tự nhiên
+          runSubtitleFallbackTimer(seg.text);
+        };
+        window.speechSynthesis.speak(utter);
+      } else {
+        runSubtitleFallbackTimer(seg.text);
+      }
+    }
+
+    function runSubtitleFallbackTimer(text) {
+      const ms = Math.max(3000, Math.round((text.length * 65) / speechRate));
+      clearTimeout(speechFallbackTimer);
+      speechFallbackTimer = setTimeout(() => {
+        if (!isSpeaking) return;
+        const sc = SCENES[state.currentScene];
+        if (currentSegmentIdx < sc.narration.length - 1) {
+          playNarrationFrom(currentSegmentIdx + 1);
+        } else {
+          isSpeaking = false;
+          updateVoiceButtonsUI();
+        }
+      }, ms);
+    }
+
+    // =========================================================================
+    // F. ĐIỀU HƯỚNG 10 PHÂN CẢNH, CẬP NHẬT ĐIỂM SỐ & PHIẾU TỰ HỌC
+    // =========================================================================
+    function renderCurrentSceneBody() {
+      const sc = SCENES[state.currentScene];
+      // Riêng Phân cảnh 2 (Mô phỏng 3D): nếu Canvas Three.js đã khởi tạo thì chỉ chuyển bước 3D mượt, không hủy WebGL
+      if (state.currentScene === 1 && PPCG1Sim3D.isActive() && document.getElementById('ppcg1Viewport3D')) {
+        PPCG1Sim3D.goToStep(currentCue);
+        updateScene1HighlightCards(currentCue);
+        return;
+      }
+      if (state.currentScene !== 1 && PPCG1Sim3D.isActive()) {
+        PPCG1Sim3D.destroy();
+      }
+      document.getElementById('sceneStage').innerHTML = sc.render(currentCue);
+      if (state.currentScene === 1) {
+        updateScene1HighlightCards(currentCue);
+        setTimeout(() => PPCG1Sim3D.init('ppcg1Viewport3D', currentCue), 30);
+      }
+    }
+
+    function goToScene(idx, autoPlayVoice = false) {
+      if (idx < 0 || idx >= SCENES.length) return;
+      stopNarration(false);
+      if (state.currentScene === 1 && idx !== 1) {
+        PPCG1Sim3D.destroy();
+      }
+      state.currentScene = idx;
+      if (!state.visited.includes(idx)) state.visited.push(idx);
+
+      const sc = SCENES[idx];
+      document.getElementById('sceneModuleTag').textContent = sc.module;
+      document.getElementById('sceneTitle').textContent = sc.title;
+      document.getElementById('sceneDurationBadge').textContent = sc.duration;
+      document.getElementById('btnPrevTop').disabled = idx === 0;
+      document.getElementById('btnNextTop').disabled = idx === SCENES.length - 1;
+
+      currentSegmentIdx = 0;
+      currentCue = sc.narration[0] ? sc.narration[0].cue : 0;
+      updateSubtitleUI();
+      renderCurrentSceneBody();
+      renderSidebarMenu();
+      updateHeaderStats();
+      saveAllProgress();
+      toggleSidebar(false);
+
+      if (autoPlayVoice) {
+        setTimeout(() => playNarrationFrom(0), 250);
+      }
+    }
+
+    function nextScene() { goToScene(state.currentScene + 1, false); }
+    function prevScene() { goToScene(state.currentScene - 1, false); }
+
+    function renderSidebarMenu() {
+      const wrap = document.getElementById('sidebarMenu');
+      let html = '';
+      SCENES.forEach((sc, idx) => {
+        if (idx === 0) html += `<div class="text-[10px] font-black uppercase tracking-wider text-amber-400 px-2 pt-1 pb-1">VIDEO 1: TRƯỚC TIẾT 1 (4 PHÚT)</div>`;
+        if (idx === 5) html += `<div class="text-[10px] font-black uppercase tracking-wider text-sky-400 px-2 pt-3 pb-1">VIDEO 2: TRƯỚC TIẾT 2 (4 PHÚT 30)</div>`;
+        const isCurrent = idx === state.currentScene;
+        const isDone = state.visited.includes(idx);
+        html += `
+          <button onclick="goToScene(${idx})"
+            class="w-full text-left px-3 py-2 rounded-xl text-xs font-bold flex items-center justify-between gap-2 transition ${
+              isCurrent
+                ? 'bg-blue-600 text-white shadow'
+                : isDone
+                  ? 'bg-navy-800/70 hover:bg-navy-800 text-slate-200'
+                  : 'hover:bg-slate-800/70 text-slate-400'
+            }">
+            <span class="truncate">${sc.shortTitle}</span>
+            <span class="shrink-0 text-[11px] ${isDone ? 'text-emerald-400' : 'text-slate-600'}">${isDone ? '&#10004;' : '&bull;'}</span>
+          </button>`;
+      });
+      wrap.innerHTML = html;
+    }
+
+    function calcTotalScore() {
+      let total = 0;
+      Object.keys(QUIZZES).forEach(k => {
+        if (state.quizAnswers[k] === QUIZZES[k].correct) total += QUIZZES[k].pts;
+      });
+      return total;
+    }
+
+    function updateHeaderStats() {
+      const score = calcTotalScore();
+      const pct = Math.round((state.visited.length / SCENES.length) * 100);
+      const rightCount = Object.keys(QUIZZES).filter(k => state.quizAnswers[k] === QUIZZES[k].correct).length;
+      document.getElementById('scoreBadge').textContent = `${score} / 100`;
+      document.getElementById('progressBadge').textContent = `${pct}%`;
+      document.getElementById('topProgressBar').style.width = `${pct}%`;
+      document.getElementById('visitedCountTxt').textContent = `${state.visited.length} / ${SCENES.length}`;
+      document.getElementById('quizCountTxt').textContent = `${rightCount} / 6`;
+    }
+
+    function saveField(key, val) {
+      state[key] = val;
+      saveAllProgress();
+    }
+
+    function saveAllProgress(forceCompleted = false) {
+      const score = calcTotalScore();
+      const pct = Math.round((state.visited.length / SCENES.length) * 100);
+      Scorm12.saveProgress(score, pct, state, forceCompleted);
+    }
+
+    function submitLessonToK12() {
+      const score = calcTotalScore();
+      state.submittedLMS = true;
+      const synced = Scorm12.saveProgress(score, 100, state, true);
+      if (synced) {
+        showToast(`Đã gửi điểm (${score}/100) và trạng thái HOÀN THÀNH lên K12Online!`);
+      } else {
+        showToast(`Đã lưu hoàn thành bài học (${score}/100 điểm)! Khi tải gói .zip lên K12Online, điểm sẽ tự động đồng bộ vào sổ điểm.`);
+      }
+    }
+
+    // Modal Gắn MP3 giọng thật
+    function openAudioConfigModal() {
+      const list = document.getElementById('audioModalList');
+      list.innerHTML = SCENES.map(sc => `
+        <div class="flex items-center justify-between gap-2 bg-slate-50 border rounded-xl p-2.5">
+          <div class="min-w-0">
+            <div class="font-bold text-navy-900 truncate">${sc.shortTitle}</div>
+            <div class="text-[11px] ${customAudioUrls[sc.id] ? 'text-emerald-600 font-bold' : 'text-slate-400'}">
+              ${customAudioUrls[sc.id] ? 'Đã gắn tệp MP3/WAV giọng thật' : 'Đang dùng giọng đọc tiếng Việt tự động'}
+            </div>
+          </div>
+          <label class="shrink-0 cursor-pointer bg-indigo-600 hover:bg-indigo-500 text-white font-bold px-3 py-1.5 rounded-lg">
+            Chọn MP3
+            <input type="file" accept="audio/*" class="hidden" onchange="attachSceneAudio(${sc.id}, event)">
+          </label>
+        </div>
+      `).join('');
+      document.getElementById('audioModal').classList.remove('hidden');
+    }
+    function closeAudioConfigModal() { document.getElementById('audioModal').classList.add('hidden'); }
+    function attachSceneAudio(sceneId, ev) {
+      const file = ev.target.files?.[0];
+      if (!file) return;
+      customAudioUrls[sceneId] = URL.createObjectURL(file);
+      openAudioConfigModal();
+      showToast(`Đã gắn âm thanh "${file.name}" cho mục ${sceneId + 1}!`);
+    }
+
+    // Modal Xem & In Phiếu tự học
+    function openWorksheetPrintModal() {
+      const score = calcTotalScore();
+      document.getElementById('worksheetPrintBody').innerHTML = `
+        <div class="border-2 border-navy-900 rounded-2xl p-4 space-y-3">
+          <div class="text-center border-b pb-2">
+            <div class="font-black text-base text-navy-900 uppercase">PHIẾU TỰ HỌC LỚP HỌC ĐẢO NGƯỢC &ndash; BÀI 9: HÌNH CHIẾU VUÔNG GÓC</div>
+            <div class="text-xs text-slate-600 mt-1">
+              Học sinh: <b>${escapeHtml(state.studentName || '........................')}</b> &nbsp;|&nbsp;
+              Lớp: <b>${escapeHtml(state.studentClass || '10...')}</b> &nbsp;|&nbsp;
+              Điểm trắc nghiệm: <b>${score} / 100</b>
+            </div>
+          </div>
+          <div>
+            <div class="font-extrabold text-navy-900 text-xs uppercase text-amber-700">I. Phiếu tự học số 1 (Trước Tiết 1)</div>
+            <p class="text-xs mt-1"><b>1. Trình tự a, b, c:</b> ${escapeHtml(state.ws1Order || '(Chưa điền)')}</p>
+            <p class="text-xs mt-1"><b>2. Vị trí Người quan sát – Vật thể – P1:</b> ${escapeHtml(state.ws1Pos || '(Chưa điền)')}</p>
+            <p class="text-xs mt-1"><b>3. Khác biệt PPCG1 &amp; PPCG3:</b> ${escapeHtml(state.ws1Diff || '(Chưa điền)')}</p>
+          </div>
+          <div class="pt-2 border-t">
+            <div class="font-extrabold text-navy-900 text-xs uppercase text-emerald-700">II. Phiếu tự học số 2 (Trước Tiết 2)</div>
+            <p class="text-xs mt-1"><b>1. Ba khối cơ bản của Giá đỡ:</b> ${escapeHtml(state.ws2Blocks || '(Chưa điền)')}</p>
+            <p class="text-xs mt-1"><b>2. Câu hỏi / Vị trí còn khó hiểu gửi Cô:</b> ${escapeHtml(state.ws2Question || '(Chưa điền)')}</p>
+          </div>
+        </div>
+      `;
+      document.getElementById('worksheetModal').classList.remove('hidden');
+    }
+    function closeWorksheetPrintModal() { document.getElementById('worksheetModal').classList.add('hidden'); }
+
+    function toggleSidebar(force) {
+      const el = document.getElementById('sidebarDrawer');
+      if (window.innerWidth >= 1024) return;
+      const shouldShow = typeof force === 'boolean' ? force : el.classList.contains('hidden');
+      el.classList.toggle('hidden', !shouldShow);
+      el.classList.toggle('flex', shouldShow);
+    }
+
+    function showToast(msg) {
+      const box = document.getElementById('toastMsg');
+      box.textContent = msg;
+      box.classList.remove('hidden');
+      clearTimeout(window.__tScorm);
+      window.__tScorm = setTimeout(() => box.classList.add('hidden'), 3400);
+    }
+
+    function escapeHtml(s) {
+      return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+    function escapeAttr(s) {
+      return escapeHtml(s).replace(/"/g, '&quot;');
+    }
+
+    // =========================================================================
+    // G. BỘ ĐÓNG GÓI SCORM 1.2 (.ZIP) THUẦN JAVASCRIPT (CHUẨN K12ONLINE)
+    // =========================================================================
+    function buildCrc32Table() {
+      const tbl = new Uint32Array(256);
+      for (let i = 0; i < 256; i++) {
+        let c = i;
+        for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+        tbl[i] = c >>> 0;
+      }
+      return tbl;
+    }
+    const CRC_TABLE = buildCrc32Table();
+    function crc32(bytes) {
+      let crc = 0xFFFFFFFF;
+      for (let i = 0; i < bytes.length; i++) crc = CRC_TABLE[(crc ^ bytes[i]) & 0xFF] ^ (crc >>> 8);
+      return (crc ^ 0xFFFFFFFF) >>> 0;
+    }
+
+    /** Tạo tệp ZIP hợp lệ chuẩn PKWARE (Method 0 - STORE, hỗ trợ 100% LMS K12Online) */
+    function createZipBlob(files) {
+      const enc = new TextEncoder();
+      const localParts = [];
+      const centralParts = [];
+      let offset = 0;
+
+      files.forEach(file => {
+        const nameBytes = enc.encode(file.name);
+        const dataBytes = enc.encode(file.content);
+        const crc = crc32(dataBytes);
+        const len = dataBytes.length;
+
+        // Local File Header (30 bytes + name)
+        const lh = new ArrayBuffer(30 + nameBytes.length);
+        const lhv = new DataView(lh);
+        lhv.setUint32(0, 0x04034b50, true);
+        lhv.setUint16(4, 20, true);
+        lhv.setUint16(6, 0x0800, true);
+        lhv.setUint16(8, 0, true);
+        lhv.setUint16(10, 0, true);
+        lhv.setUint16(12, 0x5421, true);
+        lhv.setUint32(14, crc, true);
+        lhv.setUint32(18, len, true);
+        lhv.setUint32(22, len, true);
+        lhv.setUint16(26, nameBytes.length, true);
+        lhv.setUint16(28, 0, true);
+        new Uint8Array(lh, 30).set(nameBytes);
+
+        localParts.push(new Uint8Array(lh), dataBytes);
+
+        // Central Directory Header (46 bytes + name)
+        const cd = new ArrayBuffer(46 + nameBytes.length);
+        const cdv = new DataView(cd);
+        cdv.setUint32(0, 0x02014b50, true);
+        cdv.setUint16(4, 20, true);
+        cdv.setUint16(6, 20, true);
+        cdv.setUint16(8, 0x0800, true);
+        cdv.setUint16(10, 0, true);
+        cdv.setUint16(12, 0, true);
+        cdv.setUint16(14, 0x5421, true);
+        cdv.setUint32(16, crc, true);
+        cdv.setUint32(20, len, true);
+        cdv.setUint32(24, len, true);
+        cdv.setUint16(28, nameBytes.length, true);
+        cdv.setUint16(30, 0, true);
+        cdv.setUint16(32, 0, true);
+        cdv.setUint16(34, 0, true);
+        cdv.setUint16(36, 0, true);
+        cdv.setUint32(38, 0, true);
+        cdv.setUint32(42, offset, true);
+        new Uint8Array(cd, 46).set(nameBytes);
+
+        centralParts.push(new Uint8Array(cd));
+        offset += 30 + nameBytes.length + len;
+      });
+
+      const cdSize = centralParts.reduce((sum, p) => sum + p.length, 0);
+      const eocd = new ArrayBuffer(22);
+      const eocdv = new DataView(eocd);
+      eocdv.setUint32(0, 0x06054b50, true);
+      eocdv.setUint16(4, 0, true);
+      eocdv.setUint16(6, 0, true);
+      eocdv.setUint16(8, files.length, true);
+      eocdv.setUint16(10, files.length, true);
+      eocdv.setUint32(12, cdSize, true);
+      eocdv.setUint32(16, offset, true);
+      eocdv.setUint16(20, 0, true);
+
+      return new Blob([...localParts, ...centralParts, new Uint8Array(eocd)], { type: 'application/zip' });
+    }
+
+    function exportScormZip() {
+      try {
+        const manifestXml = `<?xml version="1.0" encoding="UTF-8"?>
+<manifest identifier="CN10_BAI9_HINHCHIEUVUONGGOC_SCORM12" version="1.0"
+  xmlns="http://www.imsproject.org/xsd/imscp_rootv1p1p2"
+  xmlns:adlcp="http://www.adlnet.org/xsd/adlcp_rootv1p2"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xsi:schemaLocation="http://www.imsproject.org/xsd/imscp_rootv1p1p2 imscp_rootv1p1p2.xsd http://www.adlnet.org/xsd/adlcp_rootv1p2 adlcp_rootv1p2.xsd">
+  <metadata>
+    <schema>ADL SCORM</schema>
+    <schemaversion>1.2</schemaversion>
+  </metadata>
+  <organizations default="ORG_CN10_BAI9">
+    <organization identifier="ORG_CN10_BAI9">
+      <title>Công nghệ 10 - Bài 9: Hình chiếu vuông góc (Tự học Lớp học đảo ngược + Mô phỏng 3D)</title>
+      <item identifier="ITEM_BAI9_SCO" identifierref="RES_BAI9_SCO" isvisible="true">
+        <title>Bài 9: Hình chiếu vuông góc (Video 1, Mô phỏng 3D PPCG1 &amp; Video 2)</title>
+        <adlcp:masteryscore>70</adlcp:masteryscore>
+      </item>
+    </organization>
+  </organizations>
+  <resources>
+    <resource identifier="RES_BAI9_SCO" type="webcontent" adlcp:scormtype="sco" href="index.html">
+      <file href="index.html"/>
+    </resource>
+  </resources>
+</manifest>`;
+
+        // Đánh dấu chế độ LMS cho file index.html đóng gói để ẩn nút xuất gói với học sinh
+        const studentIndexHtml = (PRISTINE_SOURCE_HTML || ('<!DOCTYPE html>\n' + document.documentElement.outerHTML))
+          .replace('<body ', '<body data-lms-mode="true" ');
+
+        const zipBlob = createZipBlob([
+          { name: 'imsmanifest.xml', content: manifestXml },
+          { name: 'index.html', content: studentIndexHtml }
+        ]);
+
+        const url = URL.createObjectURL(zipBlob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'SCORM12_Bai9_HinhChieuVuongGoc_3D_K12Online.zip';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1500);
+
+        showToast('Đã xuất gói SCORM12_Bai9_HinhChieuVuongGoc_3D_K12Online.zip! Cô tải trực tiếp file .zip này lên K12Online nhé.');
+      } catch (err) {
+        showToast('Lỗi đóng gói SCORM: ' + err.message);
+      }
+    }
+
+    // =========================================================================
+    // H. KHỞI TẠO HỆ THỐNG & BẢO ĐẢM ĐÓNG PHIÊN SCORM AN TOÀN
+    // =========================================================================
+    window.addEventListener('beforeunload', () => {
+      stopNarration(true);
+      PPCG1Sim3D.destroy();
+      Scorm12.finish();
+    });
+
+    window.onload = function () {
+      try {
+        // Chụp lại mã HTML tĩnh sạch trước khi DOM động được render
+        PRISTINE_SOURCE_HTML = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+
+        Scorm12.init();
+        const saved = Scorm12.getSuspendData();
+        if (saved && typeof saved === 'object') {
+          Object.assign(state, saved);
+          if (!Array.isArray(state.visited) || !state.visited.length) state.visited = [0];
+        }
+
+        if ('speechSynthesis' in window) {
+          loadVoices();
+          window.speechSynthesis.onvoiceschanged = loadVoices;
+        }
+
+        goToScene(state.currentScene || 0, false);
+      } catch (err) {
+        showToast('Lỗi khởi tạo bài giảng: ' + err.message);
+      }
+    };
+  </script>
+
+</body></html>
